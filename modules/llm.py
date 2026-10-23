@@ -17,7 +17,7 @@ def load_agent(config):
     llm = init_chat_model(
         model=config["LLM_ID"],
         model_provider=config["LLM_PROVIDER"],
-        temperature=config["TEMPERATURE"]    
+        # temperature=config.get("TEMPERATURE", None)
     )
 
     # Automatic prompt caching
@@ -103,7 +103,7 @@ def invoke_agent(agent, input, debug):
             config = {"configurable": {"thread_id": st.session_state["memory_thread_id"]}},
         )
 
-    agent_message = llm_response["messages"][-1].content  # Should always be an AIMessage. TODO: Validate?
+    agent_message = llm_response["messages"][-1].content[-1]["text"]  # Should always be an AIMessage. TODO: Validate?
     llm_end = perf_counter()
     logger.info(f"LLM: {llm_end-llm_start} seconds")
     

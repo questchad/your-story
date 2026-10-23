@@ -74,10 +74,10 @@ INSTRUCTION_GOODBYE: |
     Tell the student that you've reached the end of your questions, so that's the end of the conversation. Thank them for taking the time to share their interest (which you can mention), and wish them the best.
 
 LLM_PROVIDER: anthropic
-LLM_ID: claude-haiku-4-5-20251001 # "claude-sonnet-4-6"  "claude-sonnet-4-5-20250929"  
+LLM_ID: claude-sonnet-5-5 # "claude-sonnet-4-6"  "claude-sonnet-4-5-20250929"  
 # LLM_PROVIDER: ollama
 # LLM_ID: "gemma4:e2b" # "gemma4:e2b" #"gemma3:1b-it-qat"
-TEMPERATURE: 0.5 # 1.0 Recommended for Gemma 4
+# TEMPERATURE: 0.5 # 1.0 Recommended for Gemma 4
 STT_FRAMEWORK: elevenlabs #whisper
 WHISPER_MODEL: small.en # tiny.en turbo whisper.available_models()
 VOICE_ID: DODLEQrClDo8wCz460ld # A Lauren # "WZlYpi1yf6zJhNWXih74" # A Hope "4U2riIdynwG5mhrIQRWF" # Maverick #
