@@ -2,7 +2,7 @@ import os
 import platform
 import sys
 import tempfile
-from time import perf_counter, time
+from time import perf_counter
 
 import langchain
 from langchain.messages import AIMessage
@@ -13,7 +13,7 @@ import streamlit.components.v1 as components
 from modules.audio import  load_whisper, text_to_speech, play_speech
 from modules.llm import load_agent, create_input, invoke_agent
 from modules.stages import initialize_app, display_upload_screen, restart_app
-from modules.utils import load_config
+from modules.utils import get_uploaded_image_indices, increment_image_idx, load_config, show_age_header
 
 # Get logs to show up on ST Cloud
 if platform.system == "Linux":
@@ -22,9 +22,6 @@ if platform.system == "Linux":
 # Must come before the first st. content call, so since audio_player is a global outside main(), this must come first
 st.set_page_config(page_title="Your Journey", page_icon="🤳", initial_sidebar_state="collapsed")
 
-# Create placeholder for player widget, so we can clear as needed
-# TODO: Make this not a global variable
-audio_player = st.empty()
 
 @logger.catch
 def main():
@@ -39,113 +36,179 @@ def main():
             restart_app()
 
     logger.info(f"Stage: {st.session_state['stage']}")
-    logger.info(f"Follow up questions asked: {st.session_state['questions_asked']} of {config['MAX_QUESTIONS']}")
+    logger.info(f"Current image: {st.session_state.get('current_image_idx', 'None')}")
+    logger.info(f"Follow up questions asked: {st.session_state['questions_asked_about_current_image']} of {config['MAX_QUESTIONS_PER_IMAGE']}")
 
+
+    # Put the entire app in an initially empty body, so Streamlit will clear the screen each time we change the "stage" and st.rerun
+    body = st.empty()
     if st.session_state["stage"] == "waiting_for_upload":
-        display_upload_screen(config)
+        with body.container(): # NOTE: must be .container, or every item written in body will overwrite the last
+            display_upload_screen(config)
 
-    else:
-        if "image_for_display" in st.session_state:
-            _, center_col, _ = st.columns([0.1, 0.8, 0.1])
-            with center_col:
-                st.image(
-                    image=st.session_state["image_for_display"],
-                    use_container_width=True
-                )
+    else:        
+        body.empty()
+        with body.container():   
+            _, image_container, _ = st.columns([0.1, 0.8, 0.1])
+            audio_player = st.empty() # Create placeholder for player widget, so we can clear as needed
 
-        match st.session_state["stage"]:
-            case "chat_welcome":
-                logger.info("invoke_agent: welcome message")
-                agent_message = invoke_agent(
-                    agent,
-                    create_input(agent_instruction=config["INSTRUCTION_WELCOME"], add_image=True, system_role=config["SYSTEM_ROLE"]),
-                    debug=config["DEBUG"]
-                )
+            match st.session_state["stage"]:
 
-                tts_response = text_to_speech(elevenlabs_client, agent_message, config)
-                play_speech(audio_player, tts_response)
 
-                st.session_state["stage"] = "waiting_for_user_response"
-                st.rerun()
+                # TODO: This is madness. There must be a better way. It doesn't work great now -- first image should show BEFORE LLM starts describing it, but this is better than it was :/
+                # The problem is the sleep in play_speech() blocks ST from fully clearing the Upload screen before single-image chat screen shows and LLM audio starts
+                # IIRC that sleep approach took hours or days to get the audio working on Community Cloud
+                # Through some iteration, I've 
+                #  1. added body, empty at each rereun, and `with` container
+                #  2. split into welcome A and B, with a rerun in the middle (hitting body.empty again). 
+                #   - Moved the API calls to A, stuff the TTS result in session_state
+                #  3. added a spinner (which may help force some refresh idk)
 
-            case "waiting_for_user_response":
-                if "mic_id" not in st.session_state:
-                    st.session_state["mic_id"] = 100001
-                user_response = st.audio_input(
-                    key=st.session_state["mic_id"],
-                    label="audio_player",
-                    label_visibility="hidden",
-                    sample_rate=config["SAMPLE_RATE"]
-                )
-                if user_response:
-                    st.session_state["user_recording"] = user_response
-                    if st.session_state["questions_asked"] < config["MAX_QUESTIONS"]:
-                        st.session_state["stage"] = "agent_respond"
-                    else:
-                        st.session_state["stage"] = "goodbye"
-                    st.session_state["mic_id"] += 1
+                case "chat_welcome":
+                    logger.info("welcome screen, part A: clear uploader screen")
+                    logger.info("invoke agent, welcome screen A")
+
+                    # if "image_for_display" in st.session_state:
+                    # image_container.image(
+                    #     image=st.session_state[f"image_for_display_{st.session_state['current_image_idx']}"],
+                    #     # width=""
+                    # )
+                    # Personalize the instruction
+                    count_of_uploaded_images = len(get_uploaded_image_indices())
+                    match count_of_uploaded_images:
+                        case 0:
+                            st.error("Sorry an error occurred. :-( Could you please try uploading the images again?")
+                        case 1:
+                            image_count_descriptor = "this image that's meaningful to you."
+                        case _:
+                            image_count_descriptor = "these images that are meaningful to you. Let's talk about the first one."
+                    age_for_image = config["IMAGE_CAPTIONS"][st.session_state["current_image_idx"]+1]
+                    if age_for_image == "Current":
+                        age_for_image = "their present age"
+
+                    instruction = (
+                        config["INSTRUCTION_WELCOME"]
+                        .replace("[[IMAGE OR IMAGES]]", image_count_descriptor)
+                        .replace("[[AGE FOR IMAGE]]", age_for_image)
+                    )
+
+                    with st.spinner(text=""):
+                        agent_message = invoke_agent(
+                            agent,
+                            create_input(agent_instruction=instruction, add_image=True, system_role=config["SYSTEM_ROLE"]),
+                            debug=config["DEBUG"]
+                        )
+
+                        st.session_state["tts_response"] = text_to_speech(elevenlabs_client, agent_message, config)
+                        
+
+                    st.session_state["stage"] = "chat_welcome_B"
                     st.rerun()
 
-            case "agent_respond":
-                if not st.session_state["user_recording"]:
-                    st.write("No user recording")
-                    return
-                if config["DEBUG"]:
-                    st.write("Debug: Playback of recorded audio")
-                    st.audio(st.session_state["user_recording"])
+                case "chat_welcome_B":
+                    logger.info("welcome screen, part B: rest of welcome screen")
 
-                stt_start = perf_counter()
-                if config["STT_FRAMEWORK"] == "whisper":
-                    with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp_file:
-                        tmp_file.write(st.session_state["user_recording"].getvalue())
-                        tmp_file_path = tmp_file.name
-                    stt_response = whisper_model.transcribe(tmp_file_path)
-                    stt_text = stt_response["text"]
+                    play_speech(audio_player, st.session_state["tts_response"])
 
-                elif config["STT_FRAMEWORK"] == "elevenlabs":
-                    stt_response = elevenlabs_client.speech_to_text.convert(
-                        file=st.session_state["user_recording"],
-                        model_id="scribe_v2",
+                    # TODO: This doesn't do anything now since we immediately go to next screen and show the same thing
+                    # with image_container:
+                    #     show_age_header(config["IMAGE_CAPTIONS"])
+                    #     # if "image_for_display" in st.session_state:
+                    #     st.image(
+                    #         image=st.session_state[f"image_for_display_{st.session_state['current_image_idx']}"],
+                    #         # width=""
+                    #     )
+
+                    st.session_state["stage"] = "waiting_for_user_response"
+                    st.rerun()
+
+                case "waiting_for_user_response":
+                    with image_container:
+                        show_age_header(config["IMAGE_CAPTIONS"])
+                        st.image(
+                            image=st.session_state[f"image_for_display_{st.session_state['current_image_idx']}"],
+                            # width=""
+                        )
+                        st.space("large")
+                        st.space("large")
+
+                    if "mic_id" not in st.session_state:
+                        st.session_state["mic_id"] = 100001
+                    user_response = st.audio_input(
+                        key=st.session_state["mic_id"],
+                        label="audio_player",
+                        label_visibility="hidden",
+                        sample_rate=config["SAMPLE_RATE"]
                     )
-                    stt_text = stt_response.text
+                    if user_response:
+                        st.session_state["user_recording"] = user_response
+                        if st.session_state["questions_asked_about_current_image"] < config["MAX_QUESTIONS_PER_IMAGE"]:
+                            st.session_state["stage"] = "agent_respond"
+                        else:
+                            st.session_state["stage"] = "goodbye"
+                        st.session_state["mic_id"] += 1
+                        st.rerun()
 
-                stt_end = perf_counter()
-                logger.info(f"STT text: {stt_text}")
-                logger.info(f"STT time: {stt_end - stt_start} seconds")
+                case "agent_respond":
+                    if not st.session_state["user_recording"]:
+                        st.write("No user recording")
+                        return
+                    if config["DEBUG"]:
+                        st.write("Debug: Playback of recorded audio")
+                        st.audio(st.session_state["user_recording"])
 
-                prompt_follow_up_chat = (
-                    config["INSTRUCTION_CHAT"]
-                    .replace("[[questions_asked]]", str(st.session_state["questions_asked"]))
-                    .replace("[[questions_remaining]]", str(config["MAX_QUESTIONS"] - st.session_state["questions_asked"]))
-                )
+                    stt_start = perf_counter()
+                    if config["STT_FRAMEWORK"] == "whisper":
+                        with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp_file:
+                            tmp_file.write(st.session_state["user_recording"].getvalue())
+                            tmp_file_path = tmp_file.name
+                        stt_response = whisper_model.transcribe(tmp_file_path)
+                        stt_text = stt_response["text"]
 
-                agent_message = invoke_agent(
-                    agent=agent,
-                    input=create_input(
-                        agent_instruction=prompt_follow_up_chat,
-                        user_message=stt_text,
-                        add_image=False
-                    ),
-                    debug=config["DEBUG"]
-                )
+                    elif config["STT_FRAMEWORK"] == "elevenlabs":
+                        stt_response = elevenlabs_client.speech_to_text.convert(
+                            file=st.session_state["user_recording"],
+                            model_id="scribe_v2",
+                        )
+                        stt_text = stt_response.text
 
-                tts_response = text_to_speech(elevenlabs_client, agent_message, config)
-                play_speech(audio_player, tts_response)
+                    stt_end = perf_counter()
+                    logger.info(f"STT text: {stt_text}")
+                    logger.info(f"STT time: {stt_end - stt_start} seconds")
 
-                st.session_state["questions_asked"] += 1
-                st.session_state["stage"] = "waiting_for_user_response"
-                st.rerun()
+                    prompt_follow_up_chat = (
+                        config["INSTRUCTION_CHAT"]
+                        .replace("[[questions_asked_about_current_image]]", str(st.session_state["questions_asked_about_current_image"]))
+                        .replace("[[questions_remaining]]", str(config["MAX_QUESTIONS_PER_IMAGE"] - st.session_state["questions_asked_about_current_image"]))
+                    )
 
-            case "goodbye":
-                logger.info("invoke_agent: goodbye")
-                agent_message = invoke_agent(
-                    agent,
-                    create_input(agent_instruction=config["INSTRUCTION_GOODBYE"], add_image=False),
-                    debug=config["DEBUG"]
-                )
-                tts_response = text_to_speech(elevenlabs_client, agent_message, config)
-                play_speech(audio_player, tts_response)
-                restart_app()
+                    agent_message = invoke_agent(
+                        agent=agent,
+                        input=create_input(
+                            agent_instruction=prompt_follow_up_chat,
+                            user_message=stt_text,
+                            add_image=False
+                        ),
+                        debug=config["DEBUG"]
+                    )
+
+                    tts_response = text_to_speech(elevenlabs_client, agent_message, config)
+                    play_speech(audio_player, tts_response)
+
+                    st.session_state["questions_asked_about_current_image"] += 1
+                    st.session_state["stage"] = "waiting_for_user_response"
+                    st.rerun()
+
+                case "goodbye":
+                    logger.info("invoke_agent: goodbye")
+                    agent_message = invoke_agent(
+                        agent,
+                        create_input(agent_instruction=config["INSTRUCTION_GOODBYE"], add_image=False),
+                        debug=config["DEBUG"]
+                    )
+                    tts_response = text_to_speech(elevenlabs_client, agent_message, config)
+                    play_speech(audio_player, tts_response)
+                    restart_app()
 
 
 if __name__ == "__main__":

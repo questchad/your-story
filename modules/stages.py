@@ -18,9 +18,8 @@ def initialize_app(config):
     agent = load_agent(config)
     elevenlabs_client = load_elevenlabs_client()
 
-    if "questions_asked" not in st.session_state:
-        st.session_state["questions_asked"] = 0
-
+    if "questions_asked_about_current_image" not in st.session_state:
+        st.session_state["questions_asked_about_current_image"] = 0
     # Initialize 4 identifiers for uploaded images and file uploader widgets
     for i in range(1, 5):
         if f"uploaded_image_id_{i}" not in st.session_state:
@@ -41,7 +40,7 @@ def restart_app():
     st.cache_data.clear()
     
     # Keys to reset
-    resettable_keys = ["stage", "questions_asked", "user_recording"]
+    resettable_keys = ["stage", "questions_asked_about_current_image", "user_recording"]
     for i in range(1, 5):
         resettable_keys.extend([
             f"image_for_llm_{i}", 
@@ -134,13 +133,6 @@ def display_upload_screen(config):
                         uploaded_image=uploaded_file, idx=idx, config=config
                     )
                     st.rerun()
-
-
-            # else:
-            #     if f"image_for_llm_{idx}" in st.session_state:
-            #         del st.session_state[f"image_for_llm_{idx}"]
-            #     if f"processed_file_id_{idx}" in st.session_state:
-            #         del st.session_state[f"processed_file_id_{idx}"]
     
             # An image is already uploaded. Display it
             else:
@@ -182,6 +174,7 @@ def display_upload_screen(config):
         has_at_least_one_image = any(f"image_for_llm_{i}" in st.session_state for i in range(1, 5))
         if has_at_least_one_image:
             st.session_state["stage"] = "chat_welcome"
+            initialize_current_image_idx()
             st.rerun()
         else:
             st.warning("Please upload at least one photo before continuing.")

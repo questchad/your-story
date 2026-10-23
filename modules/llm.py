@@ -40,7 +40,7 @@ def load_agent(config):
     return agent
 
 
-def create_input(agent_instruction, user_message=None, add_image=False, system_role=None):
+def create_input(agent_instruction=None, user_message=None, add_image=False, system_role=None):
     messages = []
 
     if st.session_state.get("stage", None) == "chat_welcome":
@@ -54,8 +54,9 @@ def create_input(agent_instruction, user_message=None, add_image=False, system_r
     
     # Add agent instruction
     # With or without image
-    if "image_for_llm" in st.session_state and agent_instruction and add_image:
-        image_base64_bytes = st.session_state["image_for_llm"]
+    if agent_instruction and add_image:
+        current_image_for_llm_key = f"image_for_llm_{st.session_state['current_image_idx']}"
+        image_base64_bytes = st.session_state[current_image_for_llm_key]
         image_base64_str = base64.b64encode(image_base64_bytes).decode("utf-8")
         messages.append(
             # Works for both Anthropic (as long as we decode the bytes into string first ^) and Ollama (can take bytes or string input, apprarently auto-converts before invocation)
@@ -65,7 +66,7 @@ def create_input(agent_instruction, user_message=None, add_image=False, system_r
                 ]
             }
             )
-    else:
+    elif agent_instruction:
         messages.append(
             {"role": "user", "content": agent_instruction}
         )
@@ -102,8 +103,11 @@ def invoke_agent(agent, input, debug):
             input = input,
             config = {"configurable": {"thread_id": st.session_state["memory_thread_id"]}},
         )
-
-    agent_message = llm_response["messages"][-1].content[-1]["text"]  # Should always be an AIMessage. TODO: Validate?
+    response_parsed = llm_response["messages"][-1].content
+    if isinstance(response_parsed, str): # Haiku 5.5
+        agent_message = response_parsed
+    elif isinstance(response_parsed, list): # Sonnet 5.5
+        agent_message = response_parsed[-1]["text"]  # Should always be an AIMessage. TODO: Validate?
     llm_end = perf_counter()
     logger.info(f"LLM: {llm_end-llm_start} seconds")
     
