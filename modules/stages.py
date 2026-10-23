@@ -46,7 +46,6 @@ def restart_app():
         resettable_keys.extend([
             f"image_for_llm_{i}", 
             f"image_for_display_{i}",
-            f"processed_file_id_{i}"
         ])
 
     for key in resettable_keys:
@@ -91,14 +90,13 @@ def display_upload_screen(config):
             # Caption over each uploader
             st.markdown(body=f"""<div style="font-size: 28px; margin-bottom:22px">{caption}</div>""", unsafe_allow_html=True, text_alignment="center")
 
-            # Create a place to display the uploaded image or uploader
-            image_outer_container = col.container(
+            # Create a shared box to display either the uploaded image or file uploader
+            outer_container = col.container(
                 horizontal_alignment="center",
                 # border=True,
             )
 
-            # File uploader
-            uploaded_file = None
+            # No image has been uploaded for this slot yet, so show File uploader
             if f"image_for_display_{idx}" not in st.session_state:
                 st.markdown(
                     """
@@ -124,33 +122,30 @@ def display_upload_screen(config):
                     unsafe_allow_html=True,
                 )
 
-                uploaded_file = image_outer_container.file_uploader(
+                uploaded_file = outer_container.file_uploader(
                     label=caption,
                     key=st.session_state[f"file_uploader_id_{idx}"],
                     type=config["IMAGE_TYPES"],
                     label_visibility="hidden",
                 )
             
-            st.space("large")
-
-            if uploaded_file:
-                file_id = getattr(uploaded_file, "file_id", uploaded_file.name)
-                if st.session_state.get(f"processed_file_id_{idx}") != file_id:
+                if uploaded_file:
                     st.session_state[f"image_for_llm_{idx}"] = process_image(
                         uploaded_image=uploaded_file, idx=idx, config=config
                     )
-                    st.session_state[f"processed_file_id_{idx}"] = file_id
-                st.rerun()
-            else:
-                if f"image_for_llm_{idx}" in st.session_state:
-                    del st.session_state[f"image_for_llm_{idx}"]
-                if f"processed_file_id_{idx}" in st.session_state:
-                    del st.session_state[f"processed_file_id_{idx}"]
+                    st.rerun()
+
+
+            # else:
+            #     if f"image_for_llm_{idx}" in st.session_state:
+            #         del st.session_state[f"image_for_llm_{idx}"]
+            #     if f"processed_file_id_{idx}" in st.session_state:
+            #         del st.session_state[f"processed_file_id_{idx}"]
     
-            # Display/update the displayed image
-            if f"image_for_display_{idx}" in st.session_state:
+            # An image is already uploaded. Display it
+            else:
                 
-                image_container = image_outer_container.container(
+                image_container = outer_container.container(
                     height=200,
                     horizontal_alignment="center",
                     vertical_alignment="center",
@@ -176,6 +171,7 @@ def display_upload_screen(config):
                 image_container.image(
                     image=st.session_state[f"image_for_display_{idx}"], 
                 )
+            st.space(size="large")
 
     st.space(size="small")
 
