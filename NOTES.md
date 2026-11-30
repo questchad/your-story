@@ -1,6 +1,9 @@
 # Notes
 Decisions made while building this prototype, newest first. For what the app does and why, see DESIGN-DOC.md.
 
+## 2026-11-30: Back to eleven_flash_v2_5 for the interviewer's voice
+After testing `eleven_v4_turbo` (entry below), we went back to `eleven_flash_v2_5`, because its voice sounded better. Text normalization stays on (`TTS_TEXT_NORMALIZATION: "on"`). The occasional repeated last words may come back. Trying other TTS models is in TODO.md.
+
 ## 2026-11-30: Try eleven_v4_turbo for the interviewer's voice, with text normalization on
 `eleven_flash_v2_5` sometimes spoke the last few words twice ("that right, that right"). The logged text was correct, and our player can only repeat a whole clip, so the repeat is probably in the generated audio. Trying `eleven_v4_turbo`, which ElevenLabs' models page calls its most expressive real-time model, at about the same speed (~100ms). Also turned on `apply_text_normalization` (`TTS_TEXT_NORMALIZATION: "on"`), because Flash v2.5 doesn't spell out numbers like "11-15" by default. In config.yml, "on" must stay in quotes: YAML reads a bare `on` as true/false rather than as text. If v4 Turbo doesn't work with the standard text-to-speech request, or the repeats continue, try `eleven_multilingual_v2` (steadier, slower).
 
