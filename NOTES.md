@@ -1,6 +1,9 @@
 # Notes
 Decisions made while building this prototype, newest first. For what the app does and why, see DESIGN-DOC.md.
 
+## 2026-11-30: Hide the previous screen with CSS
+While Streamlit reruns the script, elements from the previous run that haven't been redrawn yet stay on the page, grayed out, with the attribute `data-stale="true"` (confirmed in Streamlit 1.65's frontend code). One CSS rule in `apply_app_styles()` hides them: `[data-stale="true"] { display: none }`. This replaces the `st.empty()` placeholder that was emptied at the start of each run, which didn't work after the rewrite. Trade-off: during any rerun, not just screen changes, anything not yet redrawn disappears briefly instead of fading. Watch for this after Streamlit upgrades, because `data-stale` isn't an official, documented API.
+
 ## 2026-11-30: Rewrite for simplicity, and finish the prototype flow
 **Anthropic SDK instead of LangChain.** The conversation is a plain list in `st.session_state["messages"]`, sent whole to `client.messages.create` each turn. LangChain's agent kept the history in a hidden memory store shared by all users, keyed by a thread ID. Dropped with it: Ollama, local Whisper (which pulled in PyTorch, and couldn't run on Community Cloud anyway), sounddevice, soundfile, mutagen. The app now uses ElevenLabs for both speech directions, and Claude only.
 

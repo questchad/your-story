@@ -35,11 +35,18 @@ def show_title(text, font_size):
     )
 
 
-def set_background():
+def apply_app_styles():
+    """CSS (styling) for every screen."""
     st.markdown(
         """
         <style>
         .stApp { background-color: #05182d }
+
+        /* Hide leftovers from the previous screen.
+           While Streamlit reruns the script, anything from the last run that hasn't been redrawn yet
+           stays on the page, grayed out, and Streamlit marks it data-stale="true".
+           Hiding those means the old screen disappears as soon as the new one starts drawing. */
+        [data-stale="true"] { display: none !important; }
         </style>
         """,
         unsafe_allow_html=True,

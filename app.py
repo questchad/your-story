@@ -19,7 +19,7 @@ from modules.interview_screen import show_interview_screen
 from modules.llm import load_llm_client
 from modules.summary_screen import show_summary_screen
 from modules.upload_screen import show_upload_screen
-from modules.utils import load_config, set_background
+from modules.utils import apply_app_styles, load_config
 
 # Must come before anything else is drawn
 st.set_page_config(page_title="Your Journey", page_icon="🤳", initial_sidebar_state="collapsed")
@@ -51,7 +51,7 @@ def main():
     if "stage" not in st.session_state:
         start_fresh_session(config)
 
-    set_background()
+    apply_app_styles()
     with st.sidebar:
         if st.button("Restart", type="primary"):
             logger.info("Restarting")
@@ -63,18 +63,13 @@ def main():
         f"follow-up questions asked: {st.session_state['questions_asked']} of {config['MAX_QUESTIONS_PER_IMAGE']}"
     )
 
-    # Draw each screen inside one placeholder, and empty it first. This clears the previous screen
-    # right away, instead of leaving it showing (grayed out) while the new screen does slow work.
-    page = st.empty()
-    page.empty()
-    with page.container():
-        match st.session_state["stage"]:
-            case "upload":
-                show_upload_screen(config)
-            case "interview":
-                show_interview_screen(config, llm_client, elevenlabs_client)
-            case "summary":
-                show_summary_screen(config, llm_client, elevenlabs_client)
+    match st.session_state["stage"]:
+        case "upload":
+            show_upload_screen(config)
+        case "interview":
+            show_interview_screen(config, llm_client, elevenlabs_client)
+        case "summary":
+            show_summary_screen(config, llm_client, elevenlabs_client)
 
 
 if __name__ == "__main__":
