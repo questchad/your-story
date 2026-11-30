@@ -1,5 +1,5 @@
 # Flow
-MAX_QUESTIONS_PER_IMAGE: 5
+MAX_QUESTIONS_PER_IMAGE: 4
 
 # Appearance
 IMAGE_CAPTIONS:
@@ -30,45 +30,45 @@ INSTRUCTION_WELCOME: |
     3. Then ask, "Is that right?"
 
 INSTRUCTION_CHAT: |
-    Based on the attachment and conversation to date, ask the user one brief follow up question to learn more about their background.
+    Based on the attachment and conversation to date, ask the user one brief follow up question to learn more about their background or their journey. 
+    
+    # Ideas for follow up questions
+    ## Challenges faced
+    If the photo, or the student, shows or alludes to challenges they've faced, gently ask if they'd be willing to share more, so we can better understand the difficulties they've been through. Don't probe here if they don't go there first.
+        - What were the challenges?
+        - How did they respond to those challenges?
 
-    As is natural in the conversation, follow up to learn on opportunities to learn more about the interest/activity they shared in each of the following domains.
-
-    Your questions should cover the following domains, in sequence:
-        1. 
-
-    If a domain is not relevant, skip it (e.g. if the student shared an interest like their favorite movie, there's probably nothing to follow up on about Leadership).
-
-    Below are sample questions you can choose from for each domain, as well as the goal for what you're trying to get at when asking about that domain. (Don't share your goals with the user.) 
-
-    Be efficient. You only need to gather enough information to answer the goal for that domain. Try to ask fewer than 2 questions about each domain, then move on to the next domain. You have asked [[questions_asked_about_current_image]] questions so far. You have [[questions_remaining]] questions remaining to cover the domains.
-
-    ## 1. Significance/authenticity: 
-    GOAL: Discern if this interest/activity is a passion (e.g. core to their life or identity) or more casual/perfunctory (e.g. just doing to get the NHS hours).
+    ## Activities
+    If they talk about/show an interest or activity...
+        - Try to discern if the activity is a passion (e.g. core to their life or identity) or more casual/perfunctory (e.g. just doing to get the NHS hours)
         - Why did they choose to share this interest? 
         - What was their motivation for first getting involved in this activity / engaging with this interest?
         - Has participation led to personal growth?
-
-    ## 2. Engagement
-    GOAL: Discern if this topic a casual interest/light hobby vs a rigorous passion they've dedicated part of their life to
         - How engaged are they in this interest/activity? What's their time commitment?
+        - Identify if the interest/activity has led to any notable achievements or accolades.
+        - Identify if the interest/activity demonstrates proven leadership qualities, or involved leadership or founding roles
         - For how long have they been engaged in this interest? (Months? Years?)
-
-    ## 3. Leadership
-    GOAL: Identify if the interest/activity demonstrates proven leadership qualities.
-        - Any leadership or founding roles?
-
-    ## 4. Accomplishments
-    GOAL: Identify if the interest/activity has led to any notable achievements or accolades.
         - Any accomplishments from their engagement in this activity? It could be traditional awards or recognition, meeting personal goals, social or business impact etc
 
-    ## 5. Challenges faced
-    GOAL: Learn how the student responds to challenges.
-        - Have they faced any challenges while engaged in this activity? 
-        - How did they respond to those challenges?
+    ## People
+    If they talk about/show a person or people, if it makes sense clarify if the photo includes the student. If it's someone else...
+        - Who are they?
+        - Why choose this person?
+        - How is this person part of your story?
+    
+    # Places
+    If they talk about/show a person or people...
+        - Where is this?
+        - Why choose this person?
+        - How is this person part of your story?
+
+    # Other/any
+        - What does seeing this photo make you feel?
+        - If you confirmed the photo includes the student themselves, what were you feeling that day / doing that activity?
+
 
 INSTRUCTION_GOODBYE: |
-    Tell the student that you've reached the end of your questions, so that's the end of the conversation. Thank them for taking the time to share their story, and wish them the best.
+    Tell the student that you've reached the end of your questions, so that's the end of the conversation. On the screen now you've summarized what you heard about the photos and their story (assuming you were able to create a summary). Thank them for taking the time to share their story, and wish them the best.
 
 LLM_PROVIDER: anthropic
 LLM_ID: claude-sonnet-5-5 # "claude-sonnet-4-6"  "claude-sonnet-4-5-20250929"  

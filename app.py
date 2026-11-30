@@ -152,8 +152,15 @@ def main():
                         st.rerun()
 
                 case "agent_respond":
+                    with image_container:
+                        show_age_header(config["IMAGE_CAPTIONS"])
+                        st.image(
+                            image=st.session_state[f"image_for_display_{st.session_state['current_image_idx']}"],
+                            # width=""
+                        )
+
                     if not st.session_state["user_recording"]:
-                        st.write("No user recording")
+                        st.error("Error. No user recording")
                         return
                     if config["DEBUG"]:
                         st.write("Debug: Playback of recorded audio")
@@ -202,6 +209,24 @@ def main():
                     st.rerun()
 
                 case "goodbye":
+                    with image_container:
+                        st.space("large")
+                        st.space("large")
+                        st.markdown(
+                            # Page header
+                            f"""
+                            <style>
+                            @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+                            </style>
+
+                            <div style="text-align: center">
+                            <div style="font-family: 'Great Vibes', cursive; font-size: 124px; font-weight: normal; margin-top: -10px; margin-bottom: 25px;">
+                                Thank you for doing this activity!
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+
                     logger.info("invoke_agent: goodbye")
                     agent_message = invoke_agent(
                         agent,
