@@ -118,7 +118,7 @@ def show_interview_screen(config, llm_client, elevenlabs_client):
     )
     # Right-aligned, away from the mic, so it isn't clicked by mistake
     with st.container(horizontal_alignment="right"):
-        skip_clicked = st.button("Finish" if is_last_photo else "Skip to next photo")
+        skip_clicked = st.button("Finish now" if is_last_photo else "Skip to next photo")
     if skip_clicked:
         # Tell the interviewer what happened. (The API also needs a student message before the next instruction.)
         messages.append({"role": "user", "content": config["SKIP_MESSAGE"]})
