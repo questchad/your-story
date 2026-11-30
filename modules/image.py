@@ -1,87 +1,118 @@
-import base64
 import io
+import textwrap
+
 from loguru import logger
-from PIL import Image
-import streamlit as st
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
-def process_image(uploaded_image, idx, config):
-    """Processes uploaded image for both LLM and display on screen (separately)
-    
-    Standardizes the image file uploaded by Streamlit file_uploader for the file type, size for LLM limits
+def process_image(uploaded_file, slot, config):
+    """Prepare an uploaded photo for display on screen and for the LLM.
+
+    Returns a dict with two versions of the photo, or None if the file can't be opened as an image:
+    - "image": for display (a PIL Image, uprighted)
+    - "jpeg": for the LLM (JPEG bytes, shrunk if needed to fit the API's size limits)
     """
-
-    # Load into PIL Image object
-    # Also validates that this is a supported image type (any supported by PIL)
+    # Open the file. This also checks that it's an image type PIL supports.
     # https://pillow.readthedocs.io/en/stable/handbook/image-file-formats.html
     try:
-        img = Image.open(uploaded_image)
+        img = Image.open(uploaded_file)
+        # Phone photos are often stored sideways, with a note (EXIF data) saying which way is up.
+        # Apply that note, so both the screen and the LLM see the photo upright.
+        # (This is inside "try" because it's the first step that reads the whole file, so it can find problems open() missed.)
+        img = ImageOps.exif_transpose(img)
     except Exception as e:
-        st.error("Sorry, a problem occurred loading your image file. Could you try another image?")
-        if f"image_for_llm_{idx}" in st.session_state:
-            del st.session_state[f"image_for_llm_{idx}"]
-        if f"image_for_display_{idx}" in st.session_state:
-            del st.session_state[f"image_for_display_{idx}"]
-        st.session_state["file_uploader_id"] += 1   # Clear the file uploader widget
-        st.session_state[f"uploaded_image_id_{idx}"] += 1  # Clear the image widget
-    
-    # Image for display: Store the original, unmodified image
-    st.session_state[f"image_for_display_{idx}"] = img
+        logger.warning(f"Could not open uploaded image: {e}")
+        return None
 
-    # Image for LLM: modify for API requirements and optimal LLM interpretation
-    ## Convert to JPG
-    ## Strip any alpha/transparency data
+    display_image = img.copy()  # Keep an unmodified copy for display; the steps below shrink img
+
+    # Image for LLM: JPEG, with no transparency (JPEG can't store it)
     if img.mode != "RGB":
         logger.info("Converting image to RGB")
         img = img.convert("RGB")
-    
-    ## Downscale the image if width or height is too big
-    # This is usually enough to get the image under LLM_MAX_IMAGE_SIZE 
-    if max(img.size) > config["LLM_MAX_IMAGE_DIMENSION"]:
-        # Note: Thumbnail size is maximum box, but doesn't require the image be square
-        original_size = img.size
-        img.thumbnail((config["LLM_MAX_IMAGE_DIMENSION"], config["LLM_MAX_IMAGE_DIMENSION"]), Image.Resampling.LANCZOS)
-        logger.info(f"Resized uploaded image from {original_size} to {img.size}, enforcing max image dimension={config["LLM_MAX_IMAGE_DIMENSION"]}")
 
-    ## Convert to JPG and, if necessary, iteratively reduce quality and dimensions to get under LLM_MAX_IMAGE_SIZE
+    # Shrink the image if its width or height is too big. This is usually enough to get it under LLM_MAX_IMAGE_SIZE.
+    if max(img.size) > config["LLM_MAX_IMAGE_DIMENSION"]:
+        original_size = img.size
+        # thumbnail() shrinks the image to fit inside this box, keeping its proportions
+        img.thumbnail((config["LLM_MAX_IMAGE_DIMENSION"], config["LLM_MAX_IMAGE_DIMENSION"]), Image.Resampling.LANCZOS)
+        logger.info(f"Resized uploaded image from {original_size} to {img.size}, enforcing max image dimension={config['LLM_MAX_IMAGE_DIMENSION']}")
+
+    # Save as JPEG. If the file is still too big, lower the quality step by step, then shrink further.
     quality = 90
-    buffer = io.BytesIO() # We'll save the image in a virtual file in memory
-    
+    buffer = io.BytesIO()  # A "virtual file" in memory
     while True:
-        buffer.seek(0) #  move "cursor" back to beginning of the virtual file. Because img.save() call in the loop may have moved cursor to end of the file
-        buffer.truncate() # erase the current virtual file
-        img.save(buffer, format="JPEG", optimize=True, quality=quality) # Write a new one
-        
-        # Is the file small enough for the API?
+        buffer.seek(0)  # Move the "cursor" back to the start of the virtual file
+        buffer.truncate()  # Erase what's there, from any earlier pass through this loop
+        img.save(buffer, format="JPEG", optimize=True, quality=quality)
+
         size_mb = buffer.tell() / (1024 * 1024)
         if size_mb <= config["LLM_MAX_IMAGE_SIZE"]:
-            # We're happy!
-            logger.info(f"Image is compatible with max image size: {size_mb} MB. Dimensions: {img.size}")
+            logger.info(f"Image is compatible with max image size: {size_mb:.2f} MB. Dimensions: {img.size}")
             break
-        
-        # If not, we need to optimize the file
-        logger.info(f"Uploaded image is {size_mb} MB, exceeding max image size {config["LLM_MAX_IMAGE_SIZE"]} MB. Optimizing")
-        quality -= 15
 
+        logger.info(f"Image is {size_mb:.2f} MB, over the max of {config['LLM_MAX_IMAGE_SIZE']} MB. Optimizing")
+        quality -= 15
         if quality >= config["LLM_MIN_JPG_QUALITY"]:
-            # We can try reducing the image quality
             logger.info(f"Reducing JPG quality to {quality}")
         else:
-            # Image quality is too low. Increase to floor and try reducing dimensions instead
+            # Quality can't go lower, so shrink the image by 25% instead
             quality = config["LLM_MIN_JPG_QUALITY"]
-            current_image_dimensions = img.size
-            max_current_dimension = max(current_image_dimensions)
-            new_max_current_dimension = 0.75*max_current_dimension # Reduce max dimension by 75%
-            img.thumbnail((new_max_current_dimension, new_max_current_dimension), Image.Resampling.LANCZOS)
-            logger.info(f"Reducing image dimensions from {current_image_dimensions} to {img.size}")
-
-    buffer.seek(0)
-
-    image_data_for_llm = buffer.getvalue() # Read the buffer (virtual file) into a bytes object, as required by LLM APIs and st.image()
+            original_size = img.size
+            new_max_dimension = 0.75 * max(img.size)
+            img.thumbnail((new_max_dimension, new_max_dimension), Image.Resampling.LANCZOS)
+            logger.info(f"Reducing image dimensions from {original_size} to {img.size}")
 
     if config["DEBUG"]:
-        img.save(f"final_image_{idx}.jpg")
-        logger.info(f"Saved image file, with conversion if necessary, to 'final_image_{idx}.jpg'")
+        img.save(f"final_image_{slot}.jpg")
+        logger.info(f"Saved the image sent to the LLM to 'final_image_{slot}.jpg'")
 
-    return image_data_for_llm
+    return {"image": display_image, "jpeg": buffer.getvalue()}
 
+
+def make_summary_image(photos, photo_words, overall_summary):
+    """Draw the summary screen as a PNG for the student to download.
+
+    The photos sit in a row with one word under each, and the overall summary below. Returns PNG bytes.
+    """
+    # Sizes in pixels
+    photo_box = 360  # Each photo is shrunk to fit inside a square this size
+    gap = 40  # Between photos
+    margin = 60  # Around the edges
+    word_font = ImageFont.load_default(size=44)
+    summary_font = ImageFont.load_default(size=32)
+    summary_line_height = 44
+
+    # Shrink copies of the photos to fit the box
+    thumbnails = []
+    for photo in photos:
+        small_photo = photo["image"].convert("RGB")  # convert() makes a copy, so the original isn't changed
+        small_photo.thumbnail((photo_box, photo_box))  # Shrink to fit the box, keeping proportions
+        thumbnails.append(small_photo)
+
+    row_width = sum(t.width for t in thumbnails) + gap * (len(thumbnails) - 1)
+    width = max(row_width + 2 * margin, 900)
+
+    # Wrap the summary into lines that fit the width. Each character is roughly 17 pixels wide at size 32.
+    summary_lines = textwrap.wrap(overall_summary, width=(width - 2 * margin) // 17)
+    words_top = margin + photo_box + 20
+    summary_top = words_top + 100
+    height = summary_top + len(summary_lines) * summary_line_height + margin
+
+    canvas = Image.new("RGB", (width, height), "#05182d")  # Same dark blue as the app background
+    draw = ImageDraw.Draw(canvas)
+
+    # Photos, each centered in its box, with its word underneath
+    x = (width - row_width) // 2
+    for thumbnail, word in zip(thumbnails, photo_words):
+        canvas.paste(thumbnail, (x, margin + (photo_box - thumbnail.height) // 2))
+        # anchor="ma" means the x, y point is the middle-top of the text, which centers it
+        draw.text((x + thumbnail.width // 2, words_top), word, font=word_font, fill="white", anchor="ma")
+        x += thumbnail.width + gap
+
+    for line_num, line in enumerate(summary_lines):
+        draw.text((width // 2, summary_top + line_num * summary_line_height), line, font=summary_font, fill="white", anchor="ma")
+
+    png = io.BytesIO()
+    canvas.save(png, format="PNG")
+    return png.getvalue()
