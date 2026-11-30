@@ -105,7 +105,7 @@ LLM_EFFORT: low # How much the model thinks before replying: low, medium, high, 
 
 # Speech (ElevenLabs)
 VOICE_ID: DODLEQrClDo8wCz460ld # A Lauren # "WZlYpi1yf6zJhNWXih74" # A Hope "4U2riIdynwG5mhrIQRWF" # Maverick #
-TTS_MODEL: eleven_v4_turbo  # Text to speech (the interviewer's voice). Was eleven_flash_v2_5. https://github.com/elevenlabs/elevenlabs-python?tab=readme-ov-file#main-models
+TTS_MODEL: eleven_flash_v2_5  # Text to speech (the interviewer's voice). Alternative: eleven_v4_turbo. https://github.com/elevenlabs/elevenlabs-python?tab=readme-ov-file#main-models
 TTS_TEXT_NORMALIZATION: "on"  # Spell out numbers and symbols before speaking (e.g. "11-15" as "eleven to fifteen"): "auto", "on", or "off"
 STT_MODEL: scribe_v2  # Speech to text (transcribing the student)
 SAMPLE_RATE: 16000 # Recording quality of the student's mic, in samples per second

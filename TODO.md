@@ -15,3 +15,5 @@ Ideas for after this prototype.
 * **Turn on refusal fallbacks.** Anthropic's safety checks occasionally decline a request, and then the interviewer says the canned `FALLBACK_REPLY`. Students may share hard experiences here, so it could happen more than in most apps. With server-side fallbacks on (`fallbacks: "default"` plus a beta flag), the API retries a declined request on another model within the same call. This needs a newer `anthropic` SDK than 0.85.
 
 * **Consider using Opus for the summary only.** It's one request, the student is already waiting on a spinner, and staff may read the result. The conversation itself stays on Sonnet, where speed matters more. (Caching is per model, so the summary request wouldn't reuse the conversation's cache.)
+
+* Try other TTS models. I tried eleven_v4_turbo to reduce some artifacts (last words repeated occasionally) but I liked v2.5 voice better
