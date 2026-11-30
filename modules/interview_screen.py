@@ -64,7 +64,9 @@ def show_interview_screen(config, llm_client, elevenlabs_client):
     _, middle, _ = st.columns([0.1, 0.8, 0.1])
     with middle:
         show_title(photos[photo_num]["caption"], font_size=84)
-        st.image(photos[photo_num]["image"])
+        # Without this container, a photo narrower than the column sits at the left edge
+        with st.container(horizontal_alignment="center"):
+            st.image(photos[photo_num]["image"])
         st.space("large")
 
     # The interviewer's turn

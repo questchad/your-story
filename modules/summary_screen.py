@@ -26,7 +26,9 @@ def show_summary_screen(config, llm_client, elevenlabs_client):
     show_title("Your Journey", font_size=124)
     for column, photo, word in zip(st.columns(len(photos)), photos, summary["photo_words"]):
         with column:
-            st.image(photo["image"])
+            # Without this container, a photo narrower than the column sits at the left edge
+            with st.container(horizontal_alignment="center"):
+                st.image(photo["image"])
             st.markdown(f"### {word}", text_alignment="center")
     st.space("medium")
     st.markdown(f'<div style="font-size: 22px; text-align: center">{summary["overall_summary"]}</div>', unsafe_allow_html=True)
