@@ -57,10 +57,10 @@ INSTRUCTION_CHAT: |
         - How is this person part of your story?
     
     # Places
-    If they talk about/show a person or people...
+    If they talk about/show a place...
         - Where is this?
-        - Why choose this person?
-        - How is this person part of your story?
+        - Why choose this place?
+        - How is this place part of your story?
 
     # Other/any
         - What does seeing this photo make you feel?
