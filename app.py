@@ -1,3 +1,4 @@
+from dotenv import load_dotenv
 import os
 import platform
 import sys
@@ -25,6 +26,7 @@ st.set_page_config(page_title="Your Journey", page_icon="🤳", initial_sidebar_
 
 @logger.catch
 def main():
+    load_dotenv()
     config = load_config()
 
     agent, elevenlabs_client = initialize_app(config)

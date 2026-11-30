@@ -1,8 +1,11 @@
+# For agents
+* See DESIGN-DOC.md and CLAUDE.md
+
 # Reminders
 * Components used 
     * Speech to Text: ElevenLabs API (Whisper local may work too; this option was part of code copied from Passion Chat prototype) 
-    * LLM: Anthropic API or Ollama (local)
-    * Text to speech: ElevenLabs API
+    * LLM: Anthropic API (ANTHROPIC_API_KEY in .env) or Ollama (local)
+    * Text to speech: ElevenLabs API (ELEVENLABS_API_KEY_DEV key in .env)
 * Debug mode
     * Will add more on-screen indicators of status
     * Will save the converted image as JPG, optimized if necessary for `MAX_IMAGE_SIZE` and `MAX_IMAGE_DIMENSION`, to `final_image.jpg`

@@ -13,6 +13,7 @@ dependencies = [
     "mutagen>=1.47.0",
     "ollama>=0.6.1",
     "openai-whisper>=20250625",
+    "python-dotenv>=1.2.4",
     "sounddevice>=0.5.5",
     "soundfile>=0.13.1",
     "streamlit>=1.65.0",
