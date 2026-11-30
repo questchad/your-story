@@ -73,7 +73,7 @@ def text_to_speech(elevenlabs_client, text, config):
     tts_response = elevenlabs_client.text_to_speech.convert(
         text=text,
         voice_id=config["VOICE_ID"],
-        model_id=config["STT_MODEL"]
+        model_id=config["TTS_MODEL"]
     )
     tts_end = perf_counter()
     logger.info(f"TTS: {tts_end-tts_start} seconds")

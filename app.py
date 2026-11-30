@@ -178,7 +178,7 @@ def main():
                     elif config["STT_FRAMEWORK"] == "elevenlabs":
                         stt_response = elevenlabs_client.speech_to_text.convert(
                             file=st.session_state["user_recording"],
-                            model_id="scribe_v2",
+                            model_id=config["STT_MODEL"],
                         )
                         stt_text = stt_response.text
 

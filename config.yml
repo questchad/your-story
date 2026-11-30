@@ -78,7 +78,8 @@ LLM_ID: claude-sonnet-5-5 # "claude-sonnet-4-6"  "claude-sonnet-4-5-20250929"
 STT_FRAMEWORK: elevenlabs #whisper
 WHISPER_MODEL: small.en # tiny.en turbo whisper.available_models()
 VOICE_ID: DODLEQrClDo8wCz460ld # A Lauren # "WZlYpi1yf6zJhNWXih74" # A Hope "4U2riIdynwG5mhrIQRWF" # Maverick #
-STT_MODEL: eleven_flash_v2_5  # https://github.com/elevenlabs/elevenlabs-python?tab=readme-ov-file#main-models
+TTS_MODEL: eleven_flash_v2_5  # Text to speech (the interviewer's voice). https://github.com/elevenlabs/elevenlabs-python?tab=readme-ov-file#main-models
+STT_MODEL: scribe_v2  # Speech to text (transcribing the student), when STT_FRAMEWORK is elevenlabs
 
 SAMPLE_RATE: 16000 # For numpy conversion
 LLM_MAX_IMAGE_SIZE: 3 # Anthropic's max image size for Haiku is 5MB, and it errored out on an image that's 4.7 MB on disk. TODO: Downsample
