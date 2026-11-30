@@ -1,5 +1,5 @@
 # Flow
-MAX_QUESTIONS_PER_IMAGE: 4
+MAX_QUESTIONS_PER_IMAGE: 4 # Follow-up questions per photo. The starting value for the setting in the sidebar.
 
 # Appearance
 IMAGE_CAPTIONS:

@@ -26,11 +26,20 @@ st.set_page_config(page_title="Your Journey", page_icon="🤳", initial_sidebar_
 
 
 def start_fresh_session(config):
-    """Forget everything from any earlier session, and go to the upload screen."""
-    # Widget keys (uploaders, mic) include widget_version. Raising it gives every widget a new key,
-    # which makes Streamlit draw it fresh and empty. It's kept across restarts, so keys never repeat.
+    """Forget everything from any earlier session, and go to the upload screen.
+
+    Runs when the app first loads, and when the Restart button is pressed. Reloading the page starts a brand-new
+    Streamlit session with empty session_state, so nothing is kept then.
+    """
+    logger.info("Starting a fresh session")
+    # Settings kept across Restart:
+    # - max_questions_per_photo: the sidebar setting
+    # - widget_version: widget keys (uploaders, mic) include it. Raising it gives every widget a new key,
+    #   which makes Streamlit draw it fresh and empty. It's kept so keys never repeat.
+    max_questions_per_photo = st.session_state.get("max_questions_per_photo", config["MAX_QUESTIONS_PER_IMAGE"])
     widget_version = st.session_state.get("widget_version", 0) + 1
     st.session_state.clear()
+    st.session_state["max_questions_per_photo"] = max_questions_per_photo
     st.session_state["widget_version"] = widget_version
 
     st.session_state["stage"] = "upload"
@@ -56,14 +65,17 @@ def main():
     # speech from the last run. New speech starts later in this run, after this.
     stop_audio()
     with st.sidebar:
-        if st.button("Restart", type="primary"):
-            logger.info("Restarting")
-            start_fresh_session(config)
-            st.rerun()
+        # The key ties this box to st.session_state["max_questions_per_photo"], which start_fresh_session() sets.
+        # Changes take effect right away, even mid-interview.
+        st.number_input("Follow-up questions per photo", min_value=0, max_value=10, step=1, key="max_questions_per_photo")
+        # on_click runs start_fresh_session() as a "callback", before the app reruns and draws anything.
+        # That timing matters: Streamlit doesn't allow setting a widget's value (as start_fresh_session() does
+        # for the box above) after the widget has been drawn in the same run.
+        st.button("Restart", type="primary", on_click=start_fresh_session, args=(config,))
 
     logger.info(
         f"Stage: {st.session_state['stage']}. Photo {st.session_state['photo_num'] + 1}, "
-        f"follow-up questions asked: {st.session_state['questions_asked']} of {config['MAX_QUESTIONS_PER_IMAGE']}"
+        f"follow-up questions asked: {st.session_state['questions_asked']} of {st.session_state['max_questions_per_photo']}"
     )
 
     match st.session_state["stage"]:

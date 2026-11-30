@@ -2,7 +2,8 @@
 
 For each photo:
   1. The interviewer identifies the photo and asks "Is that right?" (This doesn't count as one of the questions.)
-  2. The student answers, and the interviewer asks a follow-up question, up to MAX_QUESTIONS_PER_IMAGE times.
+  2. The student answers, and the interviewer asks a follow-up question, up to the number set in the sidebar
+     (st.session_state["max_questions_per_photo"], which starts at MAX_QUESTIONS_PER_IMAGE in config.yml).
   3. After the student answers the last follow-up, or presses "Skip to next photo", we move to the next photo.
 After the last photo, we go to the summary screen.
 
@@ -142,7 +143,7 @@ def handle_answer(recording, config, elevenlabs_client):
     answer = transcribe(elevenlabs_client, recording, config)
     st.session_state["messages"].append({"role": "user", "content": answer.strip() or "[The student's recording was silent.]"})
 
-    if st.session_state["questions_asked"] < config["MAX_QUESTIONS_PER_IMAGE"]:
+    if st.session_state["questions_asked"] < st.session_state["max_questions_per_photo"]:  # Set in the sidebar
         st.session_state["questions_asked"] += 1
         st.session_state["interviewer_instruction"] = config["INSTRUCTION_CHAT"]
     else:
