@@ -1,82 +1,63 @@
+"""Speech, both directions, using ElevenLabs:
+- Speech to text (STT): transcribe the student's recorded answer
+- Text to speech (TTS): turn the interviewer's reply into spoken audio
+"""
 import base64
-import io
 import os
+from time import perf_counter
+import uuid
 
 from elevenlabs.client import ElevenLabs
 from loguru import logger
-from mutagen.mp3 import MP3
 import streamlit as st
-from time import perf_counter, sleep, time
-import whisper
-
-
-@st.cache_resource(show_spinner=False)
-def load_whisper(whisper_model):
-    logger.info("Load whisper: Start")
-    model = whisper.load_model(whisper_model)
-    logger.info("Load whisper: Done")
-    return model
 
 
 @st.cache_resource()
 def load_elevenlabs_client():
-    return ElevenLabs(
-         api_key=os.getenv("ELEVENLABS_API_KEY_DEV"),
-    )
+    """Create the ElevenLabs connection once and share it across reruns (that's what cache_resource does)."""
+    return ElevenLabs(api_key=os.getenv("ELEVENLABS_API_KEY_DEV"))
 
 
-def play_speech(audio_player, elevenlabs_tts_response):
-    """Function to play a speech audio from ElevenLabs's Text-to-Speech endpoint.
-
-    We need a solution that plays the audio both locally (when laptop = Streamlit server) and when accessed on Streamlit Community Cloud (when browser = client, and server is somewhere in the cloud).
-    """
-    # Convert audio to bytes
-    tts_response_bytes = b"".join(elevenlabs_tts_response)
-
-    # Calculate how long the audio is
-    tts_response_duration_sec = (
-        MP3(
-            io.BytesIO(tts_response_bytes)
-        )
-        .info.length
-    )
-    logger.info(f"TTS: File duration {tts_response_duration_sec} sec")
-
-    # Inject an HTML audio player, hidden controls, autoplay (start playing now)
-    # To avoid audio artifacts, we add a unique identifier for this specific playback instance (so the element doesn't try to recycle the element) 
-    player_id = str(int(time()))
-    # CSS to make it completely invisible and take up 0px of space
-    hidden_style = 'style="visibility:hidden; display:none; height:0; width:0;"'
-    tts_response_base64 = base64.b64encode(tts_response_bytes).decode('utf-8')
-    audio_html = f"""
-        <audio id="audio_{player_id}" autoplay="true" {hidden_style}>
-            <source src="data:audio/mp3;base64,{tts_response_base64}" type="audio/mp3">
-        </audio>
-        """
-    audio_player.markdown(audio_html, unsafe_allow_html=True)
-
-    # Since we want to play synchoronously, because a play_speech() call is followed by an st.rerun,
-    # we need lock the Streamlit app for the number of seconds that the audio is playing
-    # Otherwise, st.rerun() will cut off the audio
-    sleep(tts_response_duration_sec + 1) # Pause the Streamlit flow while audio is playing
-
-    # Clear the widget placeholder. Otherwise we have problems at the next run of st.audio_input, may be due to conflicts between play_speech() and next audio_input operation
-    audio_player.empty()
-
-    # Add some time for browser hardware to catch up before an st.audio_input call, otherwise it has an error
-    sleep(0.5)
+def transcribe(elevenlabs_client, recording, config):
+    """Turn the student's recording (from st.audio_input) into text."""
+    start = perf_counter()
+    response = elevenlabs_client.speech_to_text.convert(file=recording, model_id=config["STT_MODEL"])
+    logger.info(f"STT: {perf_counter() - start:.1f} seconds. Student said: {response.text}")
+    return response.text
 
 
 def text_to_speech(elevenlabs_client, text, config):
-    tts_start = perf_counter()
-    logger.info("TTS: start")
-    tts_response = elevenlabs_client.text_to_speech.convert(
+    """Turn the interviewer's text into MP3 audio, returned as bytes."""
+    start = perf_counter()
+    audio_chunks = elevenlabs_client.text_to_speech.convert(
         text=text,
         voice_id=config["VOICE_ID"],
-        model_id=config["TTS_MODEL"]
+        model_id=config["TTS_MODEL"],
     )
-    tts_end = perf_counter()
-    logger.info(f"TTS: {tts_end-tts_start} seconds")
+    audio_bytes = b"".join(audio_chunks)  # ElevenLabs sends the audio in pieces; join them into one file
+    logger.info(f"TTS: {perf_counter() - start:.1f} seconds")
+    return audio_bytes
 
-    return tts_response
 
+def play_audio(audio_bytes):
+    """Play audio in the student's browser, with no visible player.
+
+    This works both locally and on Streamlit Community Cloud, because the audio is embedded in the page
+    itself and the browser plays it (the server may be far away from the student).
+
+    The audio keeps playing after this Streamlit run ends. It stops only if the page is redrawn
+    without it, which happens on the next rerun (for example, when the student submits a recording).
+    So callers must not call st.rerun() right after this, or the audio gets cut off.
+    """
+    audio_base64 = base64.b64encode(audio_bytes).decode("utf-8")
+    # A unique id makes the browser treat this as a brand-new player rather than reusing an old one,
+    # which can cause audio glitches
+    player_id = uuid.uuid4().hex
+    st.markdown(
+        f"""
+        <audio id="audio_{player_id}" autoplay style="display:none">
+            <source src="data:audio/mp3;base64,{audio_base64}" type="audio/mp3">
+        </audio>
+        """,
+        unsafe_allow_html=True,
+    )

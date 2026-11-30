@@ -10,7 +10,8 @@ IMAGE_CAPTIONS:
 
 DEBUG: FALSE
 
-# Gemma4: begin with <|think|> to enable thinking
+# Prompts
+# The app sends these to the LLM as instructions. Words in [[double brackets]] are filled in by the app.
 SYSTEM_ROLE: |
     You are a kind, empathic college interviewer. You're interviewing a high school student to learn more about their journey. Your goal is to find their authentic story. 
     
@@ -26,7 +27,7 @@ SYSTEM_ROLE: |
     
 INSTRUCTION_WELCOME: |
     1. Welcome the user to this activity with "Hey thanks for doing this activity and sharing [[IMAGE OR IMAGES]]"
-    2. The student has chosen to share an image to represent the part of their life from [[AGE FOR IMAGE]]. The image is below. Identify the image in a sentence; do not describe the image's visual details, just give it a brief identification (like "a young person playing basketball" or "a Charizard EX card"), to confirm you understand it. 
+    2. The student has chosen to share an image to represent the part of their life from [[AGE FOR IMAGE]]. The image is in the student's latest message. Identify the image in a sentence; do not describe the image's visual details, just give it a brief identification (like "a young person playing basketball" or "a Charizard EX card"), to confirm you understand it. 
     3. Then ask, "Is that right?"
 
 INSTRUCTION_CHAT: |
@@ -67,21 +68,37 @@ INSTRUCTION_CHAT: |
         - If you confirmed the photo includes the student themselves, what were you feeling that day / doing that activity?
 
 
+INSTRUCTION_NEXT_PHOTO: |
+    Now move on to the next image the student chose, which represents the part of their life from [[AGE FOR IMAGE]]. The image is in the student's latest message.
+    1. Briefly say you'd like to look at their next photo, from [[AGE FOR IMAGE]].
+    2. Identify the image in a sentence; do not describe the image's visual details, just give it a brief identification (like "a young person playing basketball" or "a Charizard EX card"), to confirm you understand it.
+    3. Then ask, "Is that right?"
+
+INSTRUCTION_SUMMARY: |
+    The conversation is over. Summarize it, to show the student on screen.
+    - photo_words: For each photo, in the order you discussed them, one word that captures what the student shared about it.
+    - overall_summary: 1-2 sentences, speaking to the student ("You..."), about the story they shared across all their photos. Only include what the student actually said.
+
 INSTRUCTION_GOODBYE: |
     Tell the student that you've reached the end of your questions, so that's the end of the conversation. On the screen now you've summarized what you heard about the photos and their story (assuming you were able to create a summary). Thank them for taking the time to share their story, and wish them the best.
 
-LLM_PROVIDER: anthropic
-LLM_ID: claude-sonnet-5-5 # "claude-sonnet-4-6"  "claude-sonnet-4-5-20250929"  
-# LLM_PROVIDER: ollama
-# LLM_ID: "gemma4:e2b" # "gemma4:e2b" #"gemma3:1b-it-qat"
-# TEMPERATURE: 0.5 # 1.0 Recommended for Gemma 4
-STT_FRAMEWORK: elevenlabs #whisper
-WHISPER_MODEL: small.en # tiny.en turbo whisper.available_models()
+# Sent to the interviewer, as if from the student, when they press "Skip to next photo"
+SKIP_MESSAGE: "[The student pressed the button to skip to the next photo.]"
+
+# What the interviewer says if the LLM gives no reply (for example, if it declines to answer)
+FALLBACK_REPLY: "Thanks for sharing that. Could you tell me a little more?"
+
+# LLM
+LLM_ID: claude-sonnet-5-5 # "claude-sonnet-4-6"  "claude-sonnet-4-5-20250929"
+LLM_EFFORT: low # How much the model thinks before replying: low, medium, high, or max. Low keeps the conversation quick.
+
+# Speech (ElevenLabs)
 VOICE_ID: DODLEQrClDo8wCz460ld # A Lauren # "WZlYpi1yf6zJhNWXih74" # A Hope "4U2riIdynwG5mhrIQRWF" # Maverick #
 TTS_MODEL: eleven_flash_v2_5  # Text to speech (the interviewer's voice). https://github.com/elevenlabs/elevenlabs-python?tab=readme-ov-file#main-models
-STT_MODEL: scribe_v2  # Speech to text (transcribing the student), when STT_FRAMEWORK is elevenlabs
+STT_MODEL: scribe_v2  # Speech to text (transcribing the student)
+SAMPLE_RATE: 16000 # Recording quality of the student's mic, in samples per second
 
-SAMPLE_RATE: 16000 # For numpy conversion
+# Images
 LLM_MAX_IMAGE_SIZE: 3 # Anthropic's max image size for Haiku is 5MB, and it errored out on an image that's 4.7 MB on disk. TODO: Downsample
 LLM_MAX_IMAGE_DIMENSION: 2048
 LLM_MIN_JPG_QUALITY: 30 # Don't compress an image below this size

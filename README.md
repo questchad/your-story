@@ -3,12 +3,16 @@
 
 # Reminders
 * Components used 
-    * Speech to Text: ElevenLabs API (Whisper local may work too; this option was part of code copied from Passion Chat prototype) 
-    * LLM: Anthropic API (ANTHROPIC_API_KEY in .env) or Ollama (local)
+    * Speech to Text: ElevenLabs API (ELEVENLABS_API_KEY_DEV key in .env)
+    * LLM: Anthropic API (ANTHROPIC_API_KEY in .env)
     * Text to speech: ElevenLabs API (ELEVENLABS_API_KEY_DEV key in .env)
+* Where things are
+    * `app.py`: starts the app and switches between the three screens
+    * `modules/upload_screen.py`, `modules/interview_screen.py`, `modules/summary_screen.py`: one file per screen
+    * `modules/llm.py`, `modules/audio.py`, `modules/image.py`: talking to the LLM, speech, and photo processing
+    * `config.yml`: settings and the prompts sent to the LLM
 * Debug mode
-    * Will add more on-screen indicators of status
-    * Will save the converted image as JPG, optimized if necessary for `MAX_IMAGE_SIZE` and `MAX_IMAGE_DIMENSION`, to `final_image.jpg`
+    * Saves each image as sent to the LLM (JPG, optimized if necessary for `LLM_MAX_IMAGE_SIZE` and `LLM_MAX_IMAGE_DIMENSION`) to `final_image_<slot>.jpg`
 * Global fonts etc: in `.streamlit/config.toml`
 
 # Run locally
@@ -24,7 +28,6 @@ Notes
 
 # Deploy on Streamlit Community Cloud
 
-* To use on the cloud, ensure `STT_FRAMEWORK = "elevenlabs"`. Can only use Whisper locally.
 * The app is set up to deploy to Streamlit Community Cloud. The free plan allows 1 private app.
 * The deployment is synchronized to the GitHub repo. When a new PR is merged to `main`, the deployed web app is updated. So if you want to change the deployed version, just merge a PR!.
 * To manage the deployed web app, visit https://share.streamlit.io/. 

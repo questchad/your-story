@@ -1,5 +1,22 @@
 # Notes
 Decisions made while building this prototype, newest first. For what the app does and why, see DESIGN-DOC.md.
 
+## 2026-11-30: Rewrite for simplicity, and finish the prototype flow
+**Anthropic SDK instead of LangChain.** The conversation is a plain list in `st.session_state["messages"]`, sent whole to `client.messages.create` each turn. LangChain's agent kept the history in a hidden memory store shared by all users, keyed by a thread ID. Dropped with it: Ollama, local Whisper (which pulled in PyTorch, and couldn't run on Community Cloud anyway), sounddevice, soundfile, mutagen. The app now uses ElevenLabs for both speech directions, and Claude only.
+
+**Instructions are mid-conversation `system` messages.** "Ask a follow-up", "move to the next photo" and so on are sent with `role: "system"`, so `user` messages hold only the student's photos and words. The API requires each system message to come right after a user message. That's why "Skip to next photo" adds a user message (`SKIP_MESSAGE`): without it, a skip would leave the interviewer's question as the last message. The interviewer's replies are stored as the full response content (including hidden thinking blocks), as the API asks.
+
+**No `sleep()` while audio plays.** Each run ends with the hidden audio player and the mic both on screen, and there's no `st.rerun()` after playing, so the audio isn't cut off. The next rerun happens only when the student submits a recording or presses a button. Trade-off: the student can start recording while the interviewer is still speaking. This replaces the welcome A/B stages and the audio-length calculation. Not yet tested on Community Cloud, where the old sleep approach took a lot of work to get right.
+
+**Three stages: `upload`, `interview`, `summary`.** One file per screen in `modules/`. Photos are a list of dicts (`caption`, `image` for display, `jpeg` for the LLM), indexed from 0, which replaces the `image_for_llm_<1-4>` keys whose 1-based numbering caused the "Age 11-15" bug. Whose turn it is in the interview is tracked by `interviewer_instruction` (set = interviewer speaks next).
+
+**"Is that right?" doesn't count as a question.** Each photo gets the identification question plus up to `MAX_QUESTIONS_PER_IMAGE` follow-ups. The "Skip to next photo" button says "Finish" on the last photo. A recording in progress when it's pressed is discarded.
+
+**Summary.** One request with structured output (`output_config.format`, a JSON schema) returns one word per photo and a 1-2 sentence overall summary. It isn't stored in the conversation. Instead, the goodbye instruction includes what's on screen, so the interviewer can refer to it. The download is a PNG drawn with Pillow (no new dependency), using Pillow's built-in font, which covers a limited character set.
+
+**Restart** clears all of session state, except `widget_version`, a counter in every widget key. Raising it gives every uploader and mic a new key, so Streamlit draws them empty.
+
+**Smaller choices.** `LLM_EFFORT: low` keeps replies quick (Sonnet 5.5 thinks before every reply, and its default effort is high). Top-level `cache_control` turns on prompt caching, since every request repeats the whole conversation and its photos. Photos are rotated upright from their EXIF data. The `platform.system()` log flushing was dropped: because of a bug it never ran, so the app has always worked without it. If Community Cloud logs turn out to be missing or delayed, bring it back.
+
 ## 2026-11-30: Separate config settings for the speech models
 `TTS_MODEL` (text to speech, the interviewer's voice) and `STT_MODEL` (speech to text, transcribing the student) are now two settings in `config.yml`. Before, the TTS model was stored under the name `STT_MODEL`, and the STT model was hard-coded in `app.py`.

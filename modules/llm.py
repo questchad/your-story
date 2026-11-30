@@ -1,123 +1,126 @@
-import base64
-import re
-import platform
-import sys
-from time import perf_counter, sleep, time
+"""Talking to the LLM (Claude, through Anthropic's API).
 
-from langchain.agents import create_agent
-from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
-from langchain.chat_models import init_chat_model
-from langgraph.checkpoint.memory import InMemorySaver
+The whole conversation lives in one list, st.session_state["messages"]. Each item is a message:
+- "user": something from the student: a photo they uploaded, or the transcript of what they said
+- "system": an instruction from this app to the interviewer, like "ask a follow-up question"
+- "assistant": the interviewer's reply
+
+The API doesn't remember anything between requests, so every request sends the whole list.
+"""
+import base64
+import json
+from time import perf_counter
+
+import anthropic
 from loguru import logger
 import streamlit as st
 
-@st.cache_resource(show_spinner=False)
-def load_agent(config):
-    logger.info("Load agent: Start")
-    llm = init_chat_model(
-        model=config["LLM_ID"],
-        model_provider=config["LLM_PROVIDER"],
-        # temperature=config.get("TEMPERATURE", None)
-    )
 
-    # Automatic prompt caching
-    # Token minimums https://platform.claude.com/docs/en/build-with-claude/prompt-caching#cache-limitations
-    middleware = [AnthropicPromptCachingMiddleware()] if config["LLM_PROVIDER"] == "anthropic" else None
-    agent = create_agent(
-        llm,
-        middleware= middleware,
-        checkpointer=InMemorySaver(), # Short term memory
-    )
-    
-    # For Ollama, dummy invocation to preload the local model
-    if config["LLM_PROVIDER"]=="ollama":
-        logger.info(f"Preloading {id} on Ollama")
-        response = agent.invoke(
-            input=create_input(agent_instruction="hello"),
-            config={"configurable": {"thread_id": str(int(time()))}}, # Use a unique thread ID, so it doesn't get added to message history nor conflict with another user using app
-        )
-    logger.info("Load agent: Done")
-    return agent
+@st.cache_resource()
+def load_llm_client():
+    """Create the Anthropic connection once and share it across reruns. Reads ANTHROPIC_API_KEY from the environment."""
+    return anthropic.Anthropic()
 
 
-def create_input(agent_instruction=None, user_message=None, add_image=False, system_role=None):
-    messages = []
-
-    if st.session_state.get("stage", None) == "chat_welcome":
-        # Add system role to the first message
-        messages.append({"role": "system", "content": system_role})
-
-    if user_message:
-        messages.append(
-            {"role": "user", "content": user_message}
-        )
-    
-    # Add agent instruction
-    # With or without image
-    if agent_instruction and add_image:
-        current_image_for_llm_key = f"image_for_llm_{st.session_state['current_image_idx']}"
-        image_base64_bytes = st.session_state[current_image_for_llm_key]
-        image_base64_str = base64.b64encode(image_base64_bytes).decode("utf-8")
-        messages.append(
-            # Works for both Anthropic (as long as we decode the bytes into string first ^) and Ollama (can take bytes or string input, apprarently auto-converts before invocation)
-            {"role": "user", "content": [
-                    {"type": "text", "text": agent_instruction}, 
-                    {"type": "image", "base64": image_base64_str, "mime_type": "image/jpeg"}
-                ]
-            }
-            )
-    elif agent_instruction:
-        messages.append(
-            {"role": "user", "content": agent_instruction}
-        )
-
-    return {"messages": messages}
+def photo_message(photo):
+    """A user message that shows the interviewer one of the student's photos."""
+    return {
+        "role": "user",
+        "content": [
+            {"type": "text", "text": f"[The student's photo for: {photo['caption']}]"},
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",  # The image is sent as text, encoded in base64
+                    "media_type": "image/jpeg",
+                    "data": base64.standard_b64encode(photo["jpeg"]).decode("utf-8"),
+                },
+            },
+        ],
+    }
 
 
-def clean_message_for_log(message_text):
-    """Remove giant image data from LLM message history when logging, to make logs easier to read
-    
-    Does not change the data going to LLM or stored in conversation history
+def ask_interviewer(llm_client, config, messages, instruction):
+    """Give the interviewer an instruction, get its reply, and add both to the conversation.
+
+    Returns the reply text.
     """
+    instruction_message = {"role": "system", "content": instruction}
+    response = send_to_llm(llm_client, config, messages + [instruction_message])
+    reply = reply_text(response)
 
-    pattern = r"(?<=base64).*?(?=mime_type)"
-    match = re.search(pattern, message_text, re.DOTALL)
-    if match:
-        image_data = match.group(0).strip()
-        return message_text.replace(image_data, f"': **Image data {len(image_data)} chars**, '")
-    return message_text
-    
-
-def invoke_agent(agent, input, debug):
-    if platform.system() == "Linux":
-        sys.stdout.flush()
-    llm_start = perf_counter()
-    if debug:
-        with st.spinner("LLM processing"):
-            llm_response = agent.invoke(
-                input = input,
-                config = {"configurable": {"thread_id": st.session_state["memory_thread_id"]}},
-            )
+    if reply:
+        # Keep the whole response, not just its text: it can include the model's (hidden) thinking,
+        # which the API asks us to send back unchanged
+        assistant_message = {"role": "assistant", "content": response.content}
     else:
-        llm_response = agent.invoke(
-            input = input,
-            config = {"configurable": {"thread_id": st.session_state["memory_thread_id"]}},
-        )
-    response_parsed = llm_response["messages"][-1].content
-    if isinstance(response_parsed, str): # Haiku 5.5
-        agent_message = response_parsed
-    elif isinstance(response_parsed, list): # Sonnet 5.5
-        agent_message = response_parsed[-1]["text"]  # Should always be an AIMessage. TODO: Validate?
-    llm_end = perf_counter()
-    logger.info(f"LLM: {llm_end-llm_start} seconds")
-    
-    logger.info(f"""LLM, All messages: 
-        {[clean_message_for_log(str(msg.content)) for msg in llm_response["messages"]]}
-    """)
-    logger.info(f"LLM, Usage: {llm_response["messages"][-1].usage_metadata}") 
+        reply = config["FALLBACK_REPLY"]
+        assistant_message = {"role": "assistant", "content": reply}
 
-    if platform.system() == "Linux":
-        sys.stdout.flush()
+    # Add to the conversation only after the request succeeds, so a failed request leaves no half-finished turn
+    messages.extend([instruction_message, assistant_message])
+    logger.info(f"Interviewer: {reply}")
+    return reply
 
-    return agent_message
 
+# The shape of the summary we ask for. With this, the API guarantees the reply is JSON in exactly this shape.
+SUMMARY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "photo_words": {"type": "array", "items": {"type": "string"}},
+        "overall_summary": {"type": "string"},
+    },
+    "required": ["photo_words", "overall_summary"],
+    "additionalProperties": False,
+}
+
+
+def summarize_conversation(llm_client, config, messages):
+    """Ask for one word per photo and a 1-2 sentence summary of the whole conversation.
+
+    Returns a dict like {"photo_words": ["Family", "Robots"], "overall_summary": "You..."}.
+    This request isn't added to the conversation. The summary screen passes the result to the
+    interviewer's goodbye instead.
+    """
+    request = messages + [{"role": "system", "content": config["INSTRUCTION_SUMMARY"]}]
+    response = send_to_llm(llm_client, config, request, output_format={"type": "json_schema", "schema": SUMMARY_SCHEMA})
+    try:
+        summary = json.loads(reply_text(response))
+    except json.JSONDecodeError:
+        logger.warning(f"Summary was not valid JSON: {response.content}")
+        summary = {"photo_words": [], "overall_summary": ""}
+    logger.info(f"Summary: {summary}")
+    return summary
+
+
+def send_to_llm(llm_client, config, messages, output_format=None):
+    """Send the conversation to the LLM and return its response."""
+    output_config = {"effort": config["LLM_EFFORT"]}  # How hard the model thinks before replying. "low" keeps replies quick.
+    if output_format:
+        output_config["format"] = output_format
+
+    start = perf_counter()
+    response = llm_client.messages.create(
+        model=config["LLM_ID"],
+        max_tokens=16000,
+        system=config["SYSTEM_ROLE"],
+        messages=messages,
+        # Prompt caching: the API saves the start of the conversation (photos included) for a few minutes,
+        # so the next request, which repeats it, is faster and cheaper
+        cache_control={"type": "ephemeral"},
+        output_config=output_config,
+    )
+    usage = response.usage
+    logger.info(
+        f"LLM: {perf_counter() - start:.1f} seconds. Tokens: {usage.input_tokens} new input, "
+        f"{usage.cache_read_input_tokens} cached input, {usage.output_tokens} output"
+    )
+    return response
+
+
+def reply_text(response):
+    """The text of the LLM's reply, or "" if there isn't any (for example, if it declined to answer)."""
+    if response.stop_reason == "refusal":
+        logger.warning("LLM declined to respond (stop_reason: refusal)")
+    # A response is a list of "blocks". Thinking blocks are hidden reasoning; we want the text blocks.
+    return "".join(block.text for block in response.content if block.type == "text")

@@ -5,16 +5,11 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "anthropic>=0.85.0",
     "elevenlabs>=2.39.0",
-    "langchain>=1.2.12",
-    "langchain-anthropic==1.4.0",
-    "langchain-ollama>=1.0.1",
     "loguru>=0.7.3",
-    "mutagen>=1.47.0",
-    "ollama>=0.6.1",
-    "openai-whisper>=20250625",
+    "pillow>=12.3.0",
     "python-dotenv>=1.2.4",
-    "sounddevice>=0.5.5",
-    "soundfile>=0.13.1",
+    "pyyaml>=6.0.3",
     "streamlit>=1.65.0",
 ]
