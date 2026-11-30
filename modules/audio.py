@@ -33,6 +33,7 @@ def text_to_speech(elevenlabs_client, text, config):
         text=text,
         voice_id=config["VOICE_ID"],
         model_id=config["TTS_MODEL"],
+        apply_text_normalization=config["TTS_TEXT_NORMALIZATION"],
     )
     audio_bytes = b"".join(audio_chunks)  # ElevenLabs sends the audio in pieces; join them into one file
     logger.info(f"TTS: {perf_counter() - start:.1f} seconds")

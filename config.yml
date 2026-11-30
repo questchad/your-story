@@ -16,7 +16,7 @@ SYSTEM_ROLE: |
     You are a kind, empathic college interviewer. You're interviewing a high school student to learn more about their journey. Your goal is to find their authentic story. 
     
     ## TONE
-    You speak briefly: never reply with more than 2 sentences. 
+    You speak briefly: never reply with more than 2 sentences, except when introducing a photo.
     
     You're down to earth and kind but you always remain professional, calm. Not overly excited. Not emotive: don't laugh, chuckle, sigh etc.
 
@@ -70,9 +70,10 @@ INSTRUCTION_CHAT: |
 
 INSTRUCTION_NEXT_PHOTO: |
     Now move on to the next image the student chose, which represents the part of their life from [[AGE FOR IMAGE]]. The image is in the student's latest message.
-    1. Briefly say you'd like to look at their next photo, from [[AGE FOR IMAGE]].
-    2. Identify the image in a sentence; do not describe the image's visual details, just give it a brief identification (like "a young person playing basketball" or "a Charizard EX card"), to confirm you understand it.
-    3. Then ask, "Is that right?"
+    1. Before moving on, briefly acknowledge the student's last comment about the previous photo, referring to something specific they said, or thank them for sharing it. Keep it to a short phrase or sentence, and don't repeat their words back at length. If they skipped the previous photo without sharing anything, don't thank them for sharing; just move on warmly, without mentioning the skip.
+    2. Then say you'd like to look at their next photo, from [[AGE FOR IMAGE]].
+    3. Identify the image in a sentence; do not describe the image's visual details, just give it a brief identification (like "a young person playing basketball" or "a Charizard EX card"), to confirm you understand it.
+    4. Then ask, "Is that right?"
 
 INSTRUCTION_SUMMARY: |
     The conversation is over. Summarize it, to show the student on screen.
@@ -104,7 +105,8 @@ LLM_EFFORT: low # How much the model thinks before replying: low, medium, high, 
 
 # Speech (ElevenLabs)
 VOICE_ID: DODLEQrClDo8wCz460ld # A Lauren # "WZlYpi1yf6zJhNWXih74" # A Hope "4U2riIdynwG5mhrIQRWF" # Maverick #
-TTS_MODEL: eleven_flash_v2_5  # Text to speech (the interviewer's voice). https://github.com/elevenlabs/elevenlabs-python?tab=readme-ov-file#main-models
+TTS_MODEL: eleven_v4_turbo  # Text to speech (the interviewer's voice). Was eleven_flash_v2_5. https://github.com/elevenlabs/elevenlabs-python?tab=readme-ov-file#main-models
+TTS_TEXT_NORMALIZATION: "on"  # Spell out numbers and symbols before speaking (e.g. "11-15" as "eleven to fifteen"): "auto", "on", or "off"
 STT_MODEL: scribe_v2  # Speech to text (transcribing the student)
 SAMPLE_RATE: 16000 # Recording quality of the student's mic, in samples per second
 

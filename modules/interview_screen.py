@@ -6,8 +6,10 @@ For each photo:
   3. After the student answers the last follow-up, or presses "Skip to next photo", we move to the next photo.
 After the last photo, we go to the summary screen.
 
-Whose turn is it? st.session_state["interviewer_instruction"] tells us. When it holds an instruction, the
-interviewer speaks next. When it's None, the interviewer has spoken and we're waiting for the student.
+Whose turn is it? The interviewer speaks next if either:
+- st.session_state["interviewer_instruction"] holds an instruction (at the start of a photo), or
+- st.session_state["new_recording"] holds an answer the student just recorded.
+Otherwise, the interviewer has spoken and we're waiting for the student.
 """
 import streamlit as st
 
@@ -87,9 +89,13 @@ def show_interview_screen(config, llm_client, elevenlabs_client):
             st.image(photos[photo_num]["image"])
         st.space("large")
 
-    # The interviewer's turn
-    if st.session_state["interviewer_instruction"]:
+    # The interviewer's turn: at the start of a photo, or after the student records an answer.
+    # One spinner covers it all: transcribing the answer, getting the reply, and making the speech.
+    new_recording = st.session_state.pop("new_recording", None)  # Saved by save_recording(), below
+    if new_recording or st.session_state["interviewer_instruction"]:
         with st.spinner(text=""):
+            if new_recording:
+                handle_answer(new_recording, config, elevenlabs_client)
             reply = ask_interviewer(llm_client, config, messages, st.session_state["interviewer_instruction"])
             st.session_state["interviewer_instruction"] = None
             audio = text_to_speech(elevenlabs_client, reply, config)
@@ -100,28 +106,46 @@ def show_interview_screen(config, llm_client, elevenlabs_client):
     if photo_num == 0:
         # By the second photo, the student knows how the mic works
         st.markdown("Click the microphone to start speaking. Click again when you've finished.", text_alignment="center")
-    recording = st.audio_input(
+    # A new key gives a fresh, empty recorder. save_recording() raises widget_version after each answer.
+    mic_key = f"mic_{st.session_state['widget_version']}"
+    st.audio_input(
         label="Record your answer",
         label_visibility="hidden",
         sample_rate=config["SAMPLE_RATE"],
-        # A new key gives a fresh, empty recorder. widget_version goes up after each answer.
-        key=f"mic_{st.session_state['widget_version']}",
+        key=mic_key,
+        on_change=save_recording,
+        args=(mic_key,),  # What Streamlit passes to save_recording()
     )
-    if st.button("Finish" if is_last_photo else "Skip to next photo"):
+    # Right-aligned, away from the mic, so it isn't clicked by mistake
+    with st.container(horizontal_alignment="right"):
+        skip_clicked = st.button("Finish" if is_last_photo else "Skip to next photo")
+    if skip_clicked:
         # Tell the interviewer what happened. (The API also needs a student message before the next instruction.)
         messages.append({"role": "user", "content": config["SKIP_MESSAGE"]})
         go_to_next_photo(config)
         st.rerun()
 
-    if recording:
-        with st.spinner(text=""):
-            answer = transcribe(elevenlabs_client, recording, config)
-        messages.append({"role": "user", "content": answer.strip() or "[The student's recording was silent.]"})
-        st.session_state["widget_version"] += 1
 
-        if st.session_state["questions_asked"] < config["MAX_QUESTIONS_PER_IMAGE"]:
-            st.session_state["questions_asked"] += 1
-            st.session_state["interviewer_instruction"] = config["INSTRUCTION_CHAT"]
-        else:
-            go_to_next_photo(config)
+def save_recording(mic_key):
+    """Save the student's recording as soon as they finish it.
+
+    This is a "callback": Streamlit runs it right when the recording changes, before rerunning the script.
+    Saving the recording here, rather than handling it where the mic is drawn, lets the next run transcribe it,
+    get the interviewer's reply, and make the speech, all in one run under one spinner.
+    """
+    st.session_state["new_recording"] = st.session_state[mic_key]
+    st.session_state["widget_version"] += 1  # The next mic gets a new key, so it starts empty
+
+
+def handle_answer(recording, config, elevenlabs_client):
+    """Transcribe the student's answer, add it to the conversation, and set up what the interviewer does next."""
+    answer = transcribe(elevenlabs_client, recording, config)
+    st.session_state["messages"].append({"role": "user", "content": answer.strip() or "[The student's recording was silent.]"})
+
+    if st.session_state["questions_asked"] < config["MAX_QUESTIONS_PER_IMAGE"]:
+        st.session_state["questions_asked"] += 1
+        st.session_state["interviewer_instruction"] = config["INSTRUCTION_CHAT"]
+    else:
+        # Done with this photo. The next photo, or the summary, needs a fresh screen, so start a new run.
+        go_to_next_photo(config)
         st.rerun()

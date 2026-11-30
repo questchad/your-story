@@ -1,6 +1,12 @@
 # Notes
 Decisions made while building this prototype, newest first. For what the app does and why, see DESIGN-DOC.md.
 
+## 2026-11-30: Try eleven_v4_turbo for the interviewer's voice, with text normalization on
+`eleven_flash_v2_5` sometimes spoke the last few words twice ("that right, that right"). The logged text was correct, and our player can only repeat a whole clip, so the repeat is probably in the generated audio. Trying `eleven_v4_turbo`, which ElevenLabs' models page calls its most expressive real-time model, at about the same speed (~100ms). Also turned on `apply_text_normalization` (`TTS_TEXT_NORMALIZATION: "on"`), because Flash v2.5 doesn't spell out numbers like "11-15" by default. In config.yml, "on" must stay in quotes: YAML reads a bare `on` as true/false rather than as text. If v4 Turbo doesn't work with the standard text-to-speech request, or the repeats continue, try `eleven_multilingual_v2` (steadier, slower).
+
+## 2026-11-30: Handle each answer in one run, using a mic callback
+Submitting a recording used to take two runs, each with its own spinner: one to transcribe, then a rerun to get the LLM reply and speech. That showed up as a double flicker on Community Cloud. Now `st.audio_input` has an `on_change` callback, `save_recording()`, which Streamlit runs before the next run. It only stores the recording in `st.session_state["new_recording"]` and raises `widget_version`, so the next mic starts empty. The next run transcribes, asks the LLM and makes the speech under one spinner. A second run still happens when the answer finishes a photo, because the next photo (or the summary) needs a fresh screen.
+
 ## 2026-11-30: Stop the interviewer's speech at the start of every run
 The old audio player stays on the page as a hidden leftover while the next run does slow work (LLM, speech), and hiding doesn't silence it. So "Skip to next photo" and "Finish" let the interviewer keep talking into the next screen. `stop_audio()` runs first in every run and pauses all `<audio>` elements, using `st.html(..., unsafe_allow_javascript=True)`, the app's first JavaScript. `st.html` isn't put in an iframe, so the script can reach the page's audio players. Streamlit 1.65 runs its scripts only when the HTML text changes (checked in its frontend code), so a unique id in a comment makes each run's script new. Every rerun means the student acted, so stopping on every run also covers Restart and a student answering while the interviewer is still talking.
 
