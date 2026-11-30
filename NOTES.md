@@ -1,6 +1,9 @@
 # Notes
 Decisions made while building this prototype, newest first. For what the app does and why, see DESIGN-DOC.md.
 
+## 2026-11-30: Stop the interviewer's speech at the start of every run
+The old audio player stays on the page as a hidden leftover while the next run does slow work (LLM, speech), and hiding doesn't silence it. So "Skip to next photo" and "Finish" let the interviewer keep talking into the next screen. `stop_audio()` runs first in every run and pauses all `<audio>` elements, using `st.html(..., unsafe_allow_javascript=True)`, the app's first JavaScript. `st.html` isn't put in an iframe, so the script can reach the page's audio players. Streamlit 1.65 runs its scripts only when the HTML text changes (checked in its frontend code), so a unique id in a comment makes each run's script new. Every rerun means the student acted, so stopping on every run also covers Restart and a student answering while the interviewer is still talking.
+
 ## 2026-11-30: Scope each screen's CSS to a keyed container
 A screen's `<style>` element stays on the page as a leftover until the next screen's run finishes. Hiding leftovers (below) doesn't stop their CSS from applying. So the upload screen's photo rule (`max-height: 185px`) shrank the first interview photo until the interviewer finished speaking. Now each screen's photo CSS targets only its own container: `st.container(key="upload_grid")` gets the class `.st-key-upload_grid`, and the CSS uses that class. Do the same for any new per-screen CSS.
 
