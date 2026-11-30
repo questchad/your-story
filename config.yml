@@ -93,7 +93,9 @@ INSTRUCTION_GOODBYE: |
 # Sent to the interviewer, as if from the student, when they press "Skip to next photo"
 SKIP_MESSAGE: "[The student pressed the button to skip to the next photo.]"
 
-# What the interviewer says if the LLM gives no reply (for example, if it declines to answer)
+# A backup line the app speaks in the interviewer's voice when an LLM request comes back with no text to say.
+# This can happen if Anthropic's safety checks decline the request (stop_reason "refusal"), which is possible
+# when a student shares something sensitive. Without this line, the conversation would stall.
 FALLBACK_REPLY: "Thanks for sharing that. Could you tell me a little more?"
 
 # LLM
