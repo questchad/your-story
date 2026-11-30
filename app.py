@@ -145,10 +145,8 @@ def main():
                     )
                     if user_response:
                         st.session_state["user_recording"] = user_response
-                        if st.session_state["questions_asked_about_current_image"] < config["MAX_QUESTIONS_PER_IMAGE"]:
-                            st.session_state["stage"] = "agent_respond"
-                        else:
-                            st.session_state["stage"] = "goodbye"
+                        # Always transcribe the answer, even the last one, so the LLM hears it
+                        st.session_state["stage"] = "agent_respond"
                         st.session_state["mic_id"] += 1
                         st.rerun()
 
@@ -185,6 +183,12 @@ def main():
                     stt_end = perf_counter()
                     logger.info(f"STT text: {stt_text}")
                     logger.info(f"STT time: {stt_end - stt_start} seconds")
+
+                    # Out of questions: pass the student's final answer along to the goodbye
+                    if st.session_state["questions_asked_about_current_image"] >= config["MAX_QUESTIONS_PER_IMAGE"]:
+                        st.session_state["final_user_message"] = stt_text
+                        st.session_state["stage"] = "goodbye"
+                        st.rerun()
 
                     prompt_follow_up_chat = (
                         config["INSTRUCTION_CHAT"]
@@ -231,7 +235,11 @@ def main():
                     logger.info("invoke_agent: goodbye")
                     agent_message = invoke_agent(
                         agent,
-                        create_input(agent_instruction=config["INSTRUCTION_GOODBYE"], add_image=False),
+                        create_input(
+                            agent_instruction=config["INSTRUCTION_GOODBYE"],
+                            user_message=st.session_state.get("final_user_message"),
+                            add_image=False
+                        ),
                         debug=config["DEBUG"]
                     )
                     tts_response = text_to_speech(elevenlabs_client, agent_message, config)

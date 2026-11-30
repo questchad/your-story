@@ -41,7 +41,7 @@ def restart_app():
     st.cache_data.clear()
     
     # Keys to reset
-    resettable_keys = ["stage", "questions_asked_about_current_image", "user_recording"]
+    resettable_keys = ["stage", "questions_asked_about_current_image", "user_recording", "final_user_message"]
     for i in range(1, 5):
         resettable_keys.extend([
             f"image_for_llm_{i}", 
