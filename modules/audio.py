@@ -50,14 +50,15 @@ def play_audio(audio_bytes):
     So callers must not call st.rerun() right after this, or the audio gets cut off.
     """
     audio_base64 = base64.b64encode(audio_bytes).decode("utf-8")
-    # A unique id makes the browser treat this as a brand-new player rather than reusing an old one,
-    # which can cause audio glitches
+    # A unique id helps avoid audio glitches from the browser treating this as an old player
     player_id = uuid.uuid4().hex
+    # The audio goes in the <audio> tag's own src, not in a <source> tag inside it.
+    # When two players appear in a row in the same spot on the page (for example, after "Skip to next photo"),
+    # the page may reuse the old player and just swap in the new audio. Browsers load and autoplay a new
+    # <audio src>, but they ignore a changed <source src>, which would leave the interviewer silent.
     st.markdown(
         f"""
-        <audio id="audio_{player_id}" autoplay style="display:none">
-            <source src="data:audio/mp3;base64,{audio_base64}" type="audio/mp3">
-        </audio>
+        <audio id="audio_{player_id}" autoplay style="display:none" src="data:audio/mp3;base64,{audio_base64}"></audio>
         """,
         unsafe_allow_html=True,
     )
