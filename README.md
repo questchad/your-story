@@ -19,7 +19,7 @@
 
 Notes  
 * Logs show up in the terminal
-* To run in DEBUG mode locally, change the False to True in this line in app.py. `DEBUG = bool(os.getenv("YOUR_STORY_DEBUG_MODE", False))`
+* To run in DEBUG mode locally, set `DEBUG: TRUE` in `config.yml`, or set the environment variable `YOUR_STORY_DEBUG_MODE=true` (which overrides config.yml)
 
 
 # Deploy on Streamlit Community Cloud
@@ -31,5 +31,5 @@ Notes
     - Always ensure the app is Private, not Public. Only specified people should be able to access
     - You determine who has access to the app
     - The app admin includes the secrets needed `ANTHROPIC_API_KEY` and `ELEVENLABS_API_KEY_DEV` under the UI's app Settings/Secrets, which exposes environment variables just like the local app uses
-    - To run in DEBUG mode, change the secret in the Admin UI `YOUR_STORY_DEBUG_MODE`
+    - To run in DEBUG mode, set the secret `YOUR_STORY_DEBUG_MODE` to `true` in the Admin UI (`false` turns it off)
     - Logs show up in the right sidebar, click Manage app on bottom right

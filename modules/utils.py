@@ -8,11 +8,13 @@ import streamlit as st
 def load_config():
     with open("config.yml") as f:
         config = yaml.safe_load(f)
-    # The env var overrides debug mode for Cloud deployment
-    config["DEBUG"] = bool(
-        os.getenv("YOUR_STORY_DEBUG_MODE", config.get("DEBUG", False))
-    )
-     
+    # The env var, if set, overrides debug mode for Cloud deployment.
+    # Env vars are always text, and bool("False") is True in Python (any non-empty text counts as true),
+    # so compare the text instead.
+    debug_env_var = os.getenv("YOUR_STORY_DEBUG_MODE")
+    if debug_env_var is not None:
+        config["DEBUG"] = debug_env_var.strip().lower() in ("true", "1", "yes")
+
     return config
 
 
