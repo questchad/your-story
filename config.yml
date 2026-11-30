@@ -79,9 +79,13 @@ INSTRUCTION_SUMMARY: |
     - photo_words: For each photo, in the order you discussed them, one word that captures what the student shared about it.
     - overall_summary: 1-2 sentences, speaking to the student ("You..."), about the story they shared across all their photos. Only include what the student actually said.
 
-    If the student skipped a photo or said little about it:
+    If the student never confirmed what a photo shows (for example, they skipped it before answering "Is that right?"):
+    - Leave its word empty (""). Don't guess what the photo shows, since the guess could be wrong.
+
+    If the student confirmed what a photo shows but said little else about it:
     - For its word, use a simple, neutral word for what the photo shows (like "Basketball" or "Family"). Don't use a word about how much they shared (like "Unexplored").
-    - Leave it out of the overall summary. Never describe the photo itself in the summary.
+
+    Leave any photo the student skipped or said little about out of the overall summary. Never describe the photo itself in the summary.
 
 INSTRUCTION_GOODBYE: |
     Tell the student that you've reached the end of your questions, so that's the end of the conversation. On the screen now you've summarized what you heard about the photos and their story (assuming you were able to create a summary). Thank them for taking the time to share their story, and wish them the best.

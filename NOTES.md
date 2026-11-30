@@ -1,6 +1,9 @@
 # Notes
 Decisions made while building this prototype, newest first. For what the app does and why, see DESIGN-DOC.md.
 
+## 2026-11-30: Scope each screen's CSS to a keyed container
+A screen's `<style>` element stays on the page as a leftover until the next screen's run finishes. Hiding leftovers (below) doesn't stop their CSS from applying. So the upload screen's photo rule (`max-height: 185px`) shrank the first interview photo until the interviewer finished speaking. Now each screen's photo CSS targets only its own container: `st.container(key="upload_grid")` gets the class `.st-key-upload_grid`, and the CSS uses that class. Do the same for any new per-screen CSS.
+
 ## 2026-11-30: Hide the previous screen with CSS
 While Streamlit reruns the script, elements from the previous run that haven't been redrawn yet stay on the page, grayed out, with the attribute `data-stale="true"` (confirmed in Streamlit 1.65's frontend code). One CSS rule in `apply_app_styles()` hides them: `[data-stale="true"] { display: none }`. This replaces the `st.empty()` placeholder that was emptied at the start of each run, which didn't work after the rewrite. Trade-off: during any rerun, not just screen changes, anything not yet redrawn disappears briefly instead of fading. Watch for this after Streamlit upgrades, because `data-stale` isn't an official, documented API.
 

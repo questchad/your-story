@@ -15,6 +15,22 @@ from modules.audio import play_audio, text_to_speech, transcribe
 from modules.llm import ask_interviewer, photo_message
 from modules.utils import show_title
 
+# CSS (styling) for this screen
+INTERVIEW_SCREEN_CSS = """
+<style>
+/* Keep the photo short enough that the mic fits on screen without scrolling.
+   40vh means 40% of the height of the browser window.
+   ".st-key-interview_photo" limits this to the photo's container (key="interview_photo" below),
+   so it can't clash with the upload screen's photo styling while that screen is being cleared away. */
+.st-key-interview_photo img {
+    max-height: 40vh;
+    width: auto !important;
+    max-width: 100%;
+    border-radius: 18px;
+}
+</style>
+"""
+
 
 def start_interview(photos, config):
     st.session_state["photos"] = photos
@@ -61,11 +77,13 @@ def show_interview_screen(config, llm_client, elevenlabs_client):
     is_last_photo = photo_num == len(photos) - 1
 
     # Show the photo first, so it's on screen before the slower steps below
+    st.markdown(INTERVIEW_SCREEN_CSS, unsafe_allow_html=True)
     _, middle, _ = st.columns([0.1, 0.8, 0.1])
     with middle:
         show_title(photos[photo_num]["caption"], font_size=84)
         # Without this container, a photo narrower than the column sits at the left edge
-        with st.container(horizontal_alignment="center"):
+        # The key lets the CSS above target this photo only
+        with st.container(horizontal_alignment="center", key="interview_photo"):
             st.image(photos[photo_num]["image"])
         st.space("large")
 
@@ -79,6 +97,9 @@ def show_interview_screen(config, llm_client, elevenlabs_client):
         play_audio(audio)
 
     # The student's turn
+    if photo_num == 0:
+        # By the second photo, the student knows how the mic works
+        st.markdown("Click the microphone to start speaking. Click again when you've finished.", text_alignment="center")
     recording = st.audio_input(
         label="Record your answer",
         label_visibility="hidden",

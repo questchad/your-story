@@ -3,4 +3,13 @@ Ideas for after this prototype.
 
 * **Move on by voice.** Let the student tell the interviewer, in the voice chat, that they want to move on to the next photo. For the prototype, a "Skip to next photo" button does this instead.
 
+* **Hands-free answers (no mic button).** The student just talks, and the app detects when they start and stop.
+    * Plan: a custom Streamlit component (HTML/JavaScript) to replace `st.audio_input`. It plays the interviewer's audio, then listens. A browser voice activity detection (VAD) library, such as Silero VAD, finds the start and end of the answer, and the component hands the recording to Python, just as `st.audio_input` does now.
+    * Considerations:
+        * Don't listen while the interviewer is speaking, or the speakers' audio sounds like an answer.
+        * Wait long enough (around 2-3 seconds of silence) before deciding the student is done, since students may pause to think. Keep an "I'm done" button as a backup.
+        * Show "Listening…" status and a way to pause the mic.
+        * Adding the VAD library is a new dependency, so it needs approval.
+    * Backup: if the component approach doesn't work well (for example on Community Cloud), build a regular web app (a Python backend plus a JavaScript frontend) with full control over streaming audio.
+
 * **Consider using Opus for the summary only.** It's one request, the student is already waiting on a spinner, and staff may read the result. The conversation itself stays on Sonnet, where speed matters more. (Caching is per model, so the summary request wouldn't reuse the conversation's cache.)

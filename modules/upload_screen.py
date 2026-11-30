@@ -19,8 +19,10 @@ div[data-testid="stFileUploaderDropzone"] {
     justify-content: center !important;
     align-items: center !important;
 }
-/* Make uploaded photos fit their space without scrollbars */
-div[data-testid="stImageContainer"] img {
+/* Make uploaded photos fit their space without scrollbars.
+   ".st-key-upload_grid" limits this to the grid's container (key="upload_grid" below),
+   so it can't affect photos on the next screen while this screen is being cleared away. */
+.st-key-upload_grid img {
     max-height: 185px;
     width: auto !important;
     max-width: 100%;
@@ -39,13 +41,14 @@ def show_upload_screen(config):
     st.markdown(UPLOAD_SCREEN_CSS, unsafe_allow_html=True)
     st.space(size="large")
 
-    # A 2x2 grid, one spot ("slot") per age range
-    row1 = st.columns(2, gap="large")
-    row2 = st.columns(2, gap="large")
-    for slot, (column, caption) in enumerate(zip(row1 + row2, config["IMAGE_CAPTIONS"])):
-        with column:
-            show_upload_slot(slot, caption, config)
-            st.space(size="large")
+    # A 2x2 grid, one spot ("slot") per age range. The key lets the CSS above target this grid only.
+    with st.container(key="upload_grid"):
+        row1 = st.columns(2, gap="large")
+        row2 = st.columns(2, gap="large")
+        for slot, (column, caption) in enumerate(zip(row1 + row2, config["IMAGE_CAPTIONS"])):
+            with column:
+                show_upload_slot(slot, caption, config)
+                st.space(size="large")
 
     st.space(size="small")
     _, _, center, _, _ = st.columns(5)
