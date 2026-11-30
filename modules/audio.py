@@ -33,6 +33,7 @@ def text_to_speech(elevenlabs_client, text, config):
         text=text,
         voice_id=config["VOICE_ID"],
         model_id=config["TTS_MODEL"],
+        apply_text_normalization=config["TTS_TEXT_NORMALIZATION"],
     )
     audio_bytes = b"".join(audio_chunks)  # ElevenLabs sends the audio in pieces; join them into one file
     logger.info(f"TTS: {perf_counter() - start:.1f} seconds")
@@ -42,7 +43,7 @@ def text_to_speech(elevenlabs_client, text, config):
 def stop_audio():
     """Stop any audio still playing in the student's browser, from an earlier run.
 
-    Without this, the interviewer keeps talking after the student presses "Skip to next photo" or "Finish":
+    Without this, the interviewer keeps talking after the student presses "Skip to next photo" or "Finish now":
     the old player stays on the page (hidden) until the next screen finishes its slow work.
     Call this at the start of each run, before any new audio is added.
     """
