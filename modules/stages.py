@@ -1,5 +1,5 @@
 import os
-from time import time
+import uuid
 import yaml
 
 from loguru import logger
@@ -27,7 +27,8 @@ def initialize_app(config):
         if f"file_uploader_id_{i}" not in st.session_state:
             st.session_state[f"file_uploader_id_{i}"] = 10000 + i
     if "memory_thread_id" not in st.session_state:
-        st.session_state["memory_thread_id"] = str(int(time())) # Create a new ID unique to this user's interaction
+        # A random ID unique to this user's conversation. (A timestamp could collide if two people start in the same second.)
+        st.session_state["memory_thread_id"] = str(uuid.uuid4())
     
 
     set_background()
@@ -56,7 +57,7 @@ def restart_app():
         st.session_state[f"uploaded_image_id_{i}"] += 10 # Clear the image widget
         st.session_state[f"file_uploader_id_{i}"] += 10  # Clear the file uploader widget the image widget
         
-    st.session_state["memory_thread_id"] = str(int(time()))
+    st.session_state["memory_thread_id"] = str(uuid.uuid4())
     st.rerun()
 
 
