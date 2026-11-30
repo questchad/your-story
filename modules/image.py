@@ -9,6 +9,8 @@ def process_image(uploaded_image, idx, config):
     """Processes uploaded image for both LLM and display on screen (separately)
     
     Standardizes the image file uploaded by Streamlit file_uploader for the file type, size for LLM limits
+
+    Returns None if the file can't be opened as an image.
     """
 
     # Load into PIL Image object
@@ -17,14 +19,15 @@ def process_image(uploaded_image, idx, config):
     try:
         img = Image.open(uploaded_image)
     except Exception as e:
+        logger.warning(f"Could not open uploaded image: {e}")
         st.error("Sorry, a problem occurred loading your image file. Could you try another image?")
         if f"image_for_llm_{idx}" in st.session_state:
             del st.session_state[f"image_for_llm_{idx}"]
         if f"image_for_display_{idx}" in st.session_state:
             del st.session_state[f"image_for_display_{idx}"]
-        st.session_state["file_uploader_id"] += 1   # Clear the file uploader widget
-        st.session_state[f"uploaded_image_id_{idx}"] += 1  # Clear the image widget
-    
+        st.session_state[f"file_uploader_id_{idx}"] += 1   # A new widget key gives a fresh, empty file uploader on the next run
+        return None
+
     # Image for display: Store the original, unmodified image
     st.session_state[f"image_for_display_{idx}"] = img
 

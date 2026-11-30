@@ -129,10 +129,11 @@ def display_upload_screen(config):
                 )
             
                 if uploaded_file:
-                    st.session_state[f"image_for_llm_{idx}"] = process_image(
-                        uploaded_image=uploaded_file, idx=idx, config=config
-                    )
-                    st.rerun()
+                    image_for_llm = process_image(uploaded_image=uploaded_file, idx=idx, config=config)
+                    # If the image couldn't be opened, don't rerun, so the error message stays on screen
+                    if image_for_llm is not None:
+                        st.session_state[f"image_for_llm_{idx}"] = image_for_llm
+                        st.rerun()
     
             # An image is already uploaded. Display it
             else:
