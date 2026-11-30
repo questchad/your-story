@@ -1,6 +1,9 @@
 # Notes
 Decisions made while building this prototype, newest first. For what the app does and why, see DESIGN-DOC.md.
 
+## 2026-11-30: Questions per photo is a sidebar setting, kept across Restart
+`st.number_input(key="max_questions_per_photo")` in the sidebar replaces the fixed `MAX_QUESTIONS_PER_IMAGE`, which is now only its starting value. `start_fresh_session()` saves it before clearing session state and puts it back after, so it survives Restart. Reloading the page starts a new Streamlit session, so it goes back to the config value. Restart is now an `on_click` callback: Streamlit doesn't allow setting a widget's value after the widget is drawn in the same run, and the setting box is drawn above the Restart button. Callbacks run before anything is drawn.
+
 ## 2026-11-30: Back to eleven_flash_v2_5 for the interviewer's voice
 After testing `eleven_v4_turbo` (entry below), we went back to `eleven_flash_v2_5`, because its voice sounded better. Text normalization stays on (`TTS_TEXT_NORMALIZATION: "on"`). The occasional repeated last words may come back. Trying other TTS models is in TODO.md.
 
