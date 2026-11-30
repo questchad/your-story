@@ -84,7 +84,8 @@ def main():
                             image_count_descriptor = "this image that's meaningful to you."
                         case _:
                             image_count_descriptor = "these images that are meaningful to you. Let's talk about the first one."
-                    age_for_image = config["IMAGE_CAPTIONS"][st.session_state["current_image_idx"]+1]
+                    # Image slots are numbered 1-4, but Python lists count from 0, so slot 1 is caption 0
+                    age_for_image = config["IMAGE_CAPTIONS"][st.session_state["current_image_idx"]-1]
                     if age_for_image == "Current":
                         age_for_image = "their present age"
 
