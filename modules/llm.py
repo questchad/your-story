@@ -89,7 +89,7 @@ def clean_message_for_log(message_text):
     
 
 def invoke_agent(agent, input, debug):
-    if platform.system == "Linux":
+    if platform.system() == "Linux":
         sys.stdout.flush()
     llm_start = perf_counter()
     if debug:
@@ -116,7 +116,7 @@ def invoke_agent(agent, input, debug):
     """)
     logger.info(f"LLM, Usage: {llm_response["messages"][-1].usage_metadata}") 
 
-    if platform.system == "Linux":
+    if platform.system() == "Linux":
         sys.stdout.flush()
 
     return agent_message

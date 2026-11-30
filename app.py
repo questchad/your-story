@@ -17,7 +17,7 @@ from modules.stages import initialize_app, display_upload_screen, restart_app
 from modules.utils import get_uploaded_image_indices, increment_image_idx, load_config, show_age_header
 
 # Get logs to show up on ST Cloud
-if platform.system == "Linux":
+if platform.system() == "Linux":
     sys.stdout.flush()
 
 # Must come before the first st. content call, so since audio_player is a global outside main(), this must come first
