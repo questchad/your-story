@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from loguru import logger
 import streamlit as st
 
-from modules.audio import load_elevenlabs_client
+from modules.audio import load_elevenlabs_client, stop_audio
 from modules.interview_screen import show_interview_screen
 from modules.llm import load_llm_client
 from modules.summary_screen import show_summary_screen
@@ -52,6 +52,9 @@ def main():
         start_fresh_session(config)
 
     apply_app_styles()
+    # Every rerun means the student did something (answered, skipped, restarted), so stop the interviewer's
+    # speech from the last run. New speech starts later in this run, after this.
+    stop_audio()
     with st.sidebar:
         if st.button("Restart", type="primary"):
             logger.info("Restarting")

@@ -39,6 +39,24 @@ def text_to_speech(elevenlabs_client, text, config):
     return audio_bytes
 
 
+def stop_audio():
+    """Stop any audio still playing in the student's browser, from an earlier run.
+
+    Without this, the interviewer keeps talking after the student presses "Skip to next photo" or "Finish":
+    the old player stays on the page (hidden) until the next screen finishes its slow work.
+    Call this at the start of each run, before any new audio is added.
+    """
+    # Python can't reach audio already playing in the browser, so this is a small JavaScript command.
+    # Streamlit reruns a st.html script only when its text changes, so a unique id in a comment
+    # (/* ... */) makes the text new every run.
+    run_id = uuid.uuid4().hex
+    st.html(
+        f"<script>/* {run_id} */ document.querySelectorAll('audio').forEach(audio => audio.pause());</script>",
+        # Scripts are off by default, to protect against running code a user typed in. This script is fixed text we wrote.
+        unsafe_allow_javascript=True,
+    )
+
+
 def play_audio(audio_bytes):
     """Play audio in the student's browser, with no visible player.
 
