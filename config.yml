@@ -41,15 +41,8 @@ INSTRUCTION_CHAT: |
 
     ## Activities
     If they talk about/show an interest or activity...
-        - Try to discern if the activity is a passion (e.g. core to their life or identity) or more casual/perfunctory (e.g. just doing to get the NHS hours)
         - Why did they choose to share this interest? 
-        - What was their motivation for first getting involved in this activity / engaging with this interest?
         - Has participation led to personal growth?
-        - How engaged are they in this interest/activity? What's their time commitment? (Ask about time commitment, like "How many hours per week do you spend...", at most once in the whole conversation, across all photos. If they mention several activities, ask about time for only one of them. Check the conversation so far: if you've already asked about time commitment, don't ask again.)
-        - Identify if the interest/activity has led to any notable achievements or accolades.
-        - Identify if the interest/activity demonstrates proven leadership qualities, or involved leadership or founding roles
-        - For how long have they been engaged in this interest? (Months? Years?)
-        - Any accomplishments from their engagement in this activity? It could be traditional awards or recognition, meeting personal goals, social or business impact etc
 
     ## People
     If they talk about/show a person or people, if it makes sense clarify if the photo includes the student. If it's someone else...
@@ -70,7 +63,7 @@ INSTRUCTION_CHAT: |
 
 INSTRUCTION_NEXT_PHOTO: |
     Now move on to the next image the student chose, which represents the part of their life from [[AGE FOR IMAGE]]. The image is in the student's latest message.
-    1. Before moving on, briefly acknowledge the student's last comment about the previous photo, referring to something specific they said, or thank them for sharing it. Keep it to a short phrase or sentence, and don't repeat their words back at length. If they skipped the previous photo without sharing anything, don't thank them for sharing; just move on warmly, without mentioning the skip.
+    1. Before moving on, briefly acknowledge the student's last comment about the previous photo, referring to something specific they said, or thank them for sharing it. If their last comment asked you a question, you can answer it, if you are able. Keep it to a short phrase or sentence, and don't repeat their words back at length. If they skipped the previous photo without sharing anything, don't thank them for sharing; just move on warmly, without mentioning the skip.
     2. Then say you'd like to look at their next photo, from [[AGE FOR IMAGE]].
     3. Identify the image in a sentence; do not describe the image's visual details, just give it a brief identification (like "a young person playing basketball" or "a Charizard EX card"), to confirm you understand it.
     4. Then ask, "Is that right?"
@@ -104,8 +97,8 @@ LLM_ID: claude-sonnet-5-5 # "claude-sonnet-4-6"  "claude-sonnet-4-5-20250929"
 LLM_EFFORT: low # How much the model thinks before replying: low, medium, high, or max. Low keeps the conversation quick.
 
 # Speech (ElevenLabs)
-VOICE_ID: DODLEQrClDo8wCz460ld # A Lauren # "WZlYpi1yf6zJhNWXih74" # A Hope "4U2riIdynwG5mhrIQRWF" # Maverick #
-TTS_MODEL: eleven_flash_v2_5  # Text to speech (the interviewer's voice). Alternative: eleven_v4_turbo. https://github.com/elevenlabs/elevenlabs-python?tab=readme-ov-file#main-models
+VOICE_ID: WZlYpi1yf6zJhNWXih74 # A hope: cVd39cx0VtXNC13y5Y7z # A Lauren: DODLEQrClDo8wCz460ld # A hope: "WZlYpi1yf6zJhNWXih74" # A Hope A maverick: "4U2riIdynwG5mhrIQRWF" 
+TTS_MODEL: eleven_v4_turbo  # Text to speech (the interviewer's voice). Alternatives: eleven_v4_turbo, eleven_flash_v2_5. https://github.com/elevenlabs/elevenlabs-python?tab=readme-ov-file#main-models
 TTS_TEXT_NORMALIZATION: "on"  # Spell out numbers and symbols before speaking (e.g. "11-15" as "eleven to fifteen"): "auto", "on", or "off"
 STT_MODEL: scribe_v2  # Speech to text (transcribing the student)
 SAMPLE_RATE: 16000 # Recording quality of the student's mic, in samples per second
