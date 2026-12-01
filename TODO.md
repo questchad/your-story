@@ -18,5 +18,6 @@ Ideas for after this prototype.
 * **Consider using Opus for the summary only.** It's one request, the student is already waiting on a spinner, and staff may read the result. The conversation itself stays on Sonnet, where speed matters more. (Caching is per model, so the summary request wouldn't reuse the conversation's cache.)
 
 * Keep trying other ElevenLabs models, voice settings. 
+    * It sounds pretty AI to me right now. Prod would also balance latency and cost.
     * I switched to eleven_v4_turbo to reduce some artifacts in v2.5 (last words repeated occasionally etc). v4 is another option
     * Elevenlabs also offers Speech-to-Speech API which should reduce latency, but A) then it's controlling the LLM part, and B) we have to move off elevenlabs eventually. So it's not a first option.
