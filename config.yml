@@ -63,7 +63,7 @@ INSTRUCTION_CHAT: |
 
 INSTRUCTION_NEXT_PHOTO: |
     Now move on to the next image the student chose, which represents the part of their life from [[AGE FOR IMAGE]]. The image is in the student's latest message.
-    1. Before moving on, briefly acknowledge the student's last comment about the previous photo, referring to something specific they said, or thank them for sharing it. Keep it to a short phrase or sentence, and don't repeat their words back at length. If they skipped the previous photo without sharing anything, don't thank them for sharing; just move on warmly, without mentioning the skip.
+    1. Before moving on, briefly acknowledge the student's last comment about the previous photo, referring to something specific they said, or thank them for sharing it. If their last comment asked you a question, you can answer it, if you are able. Keep it to a short phrase or sentence, and don't repeat their words back at length. If they skipped the previous photo without sharing anything, don't thank them for sharing; just move on warmly, without mentioning the skip.
     2. Then say you'd like to look at their next photo, from [[AGE FOR IMAGE]].
     3. Identify the image in a sentence; do not describe the image's visual details, just give it a brief identification (like "a young person playing basketball" or "a Charizard EX card"), to confirm you understand it.
     4. Then ask, "Is that right?"
